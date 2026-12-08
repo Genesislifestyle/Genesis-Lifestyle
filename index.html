@@ -242,6 +242,15 @@ footer .fsl .soc{color:#e9e4d6}
 :root[data-theme="dark"] .od-gi,:root[data-theme="dark"] .od-g small,:root[data-theme="dark"] .od-t b{color:#E2BE6A}
 @media(min-width:760px){.od{max-width:760px;margin-left:auto;margin-right:auto}.od-g{grid-template-columns:repeat(4,1fr)}.od-g div{padding:3.4rem .9rem .9rem}}
 @media (prefers-reduced-motion:reduce){.od-ic,.od-ic path,.od-st li.cur i{animation:none}.od-ic path{stroke-dashoffset:0}}
+.cg .cf{position:relative;display:block;grid-column:1/-1;height:230px;border-radius:12px;overflow:hidden;background:#0F0E0C}
+.cf .cfi{position:absolute;inset:0;display:flex;gap:2px}.cf .cfi img{flex:1;min-width:0;height:100%;object-fit:cover;object-position:top}
+.cf:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,9,8,.9) 0%,rgba(10,9,8,.2) 55%,rgba(10,9,8,0))}
+.cf .cft{position:absolute;left:1rem;right:1rem;bottom:.9rem;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:.2rem;color:#fff}
+.cf .cft small{color:#E2BE6A;letter-spacing:.22em;font-size:.7rem;font-weight:600}
+.cf .cft b{position:static;background:none;padding:0;font-size:1.55rem;font-weight:500;color:#fff;line-height:1.15}
+.cf .cft em{font-style:normal;font-size:.85rem;opacity:.92}
+.cf .cft i{font-style:normal;margin-top:.35rem;border:1px solid #E2BE6A;color:#E2BE6A;border-radius:99px;padding:.2rem .8rem;font-size:.8rem}
+@media(min-width:760px){.cg .cf{grid-column:span 2;height:auto}.cf .cft{left:1.4rem;bottom:1.2rem}.cf .cft b{font-size:2rem}}
 #main{min-height:100vh}
 </style>
 </head>
