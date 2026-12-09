@@ -1,6 +1,6 @@
 let heroT=null;
 function hsGo(i,dl){const S=[...document.querySelectorAll('.hv5 .hs')],D=[...document.querySelectorAll('.hv5d button')];if(!S.length)return;let c=S.findIndex(x=>x.classList.contains('on'));if(c<0)c=0;const n=i!==null?i:(c+dl+S.length)%S.length;S.forEach((x,k)=>x.classList.toggle('on',k===n));D.forEach((x,k)=>x.classList.toggle('on',k===n))}
-function hsAuto(){clearInterval(heroT);if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;heroT=setInterval(()=>{if(!document.querySelector('.hv5')){clearInterval(heroT);return}hsGo(null,1)},4000)}
+function hsAuto(){clearInterval(heroT);if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;heroT=setInterval(()=>{if(!document.querySelector('.hv5')){clearInterval(heroT);return}hsGo(null,1)},7000)}
 function heroInit(){clearInterval(heroT);if(document.querySelector(".hv5")){hsAuto();return}const a=$('.hshot .h1'),b=$('.hshot .h2'),dt=$('#hdots');if(!a||!b)return;
  const L=heroList();if(L.length<3)return;
  if(dt)dt.innerHTML=L.map(()=>'<i></i>').join('');
