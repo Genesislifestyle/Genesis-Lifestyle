@@ -296,6 +296,14 @@ footer .fsl .soc{color:#e9e4d6}
 .chd{background:linear-gradient(120deg,#0F0E0C,#2a2214);color:#fff;border-radius:16px;padding:1.6rem 1.3rem;margin:.2rem 0 1rem;border:1px solid rgba(226,190,106,.3)}
 .chd h1{color:#fff;margin:.2rem 0;font-size:2rem}.chd p{margin:0;color:#E2BE6A;font-size:.9rem}
 @media(min-width:760px){.chd{padding:2.4rem 2rem}.chd h1{font-size:2.8rem}.cpg .g{grid-template-columns:repeat(3,1fr);gap:1.6rem}}
+
+.csz2{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
+.csz2:before{content:"Size";font-size:.68rem;color:var(--mut);margin-right:.1rem}
+.csz2 button,.csz2 .oos{min-width:1.9rem;height:1.6rem;padding:0 .4rem;font:600 .72rem/1 inherit;border:1px solid var(--line);border-radius:5px;background:transparent;color:var(--fg);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.csz2 .oos{opacity:.4;text-decoration:line-through;cursor:default}
+.csz2 button[aria-pressed="true"]{background:#E2BE6A;border-color:#E2BE6A;color:#14120F}
+.csz2.need{animation:csn .4s}.csz2.need button{border-color:#C0392B}
+@keyframes csn{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 </style>
 </head>
 <body>
