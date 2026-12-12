@@ -50,8 +50,8 @@ const hsItem=(c,x)=>x?`<a class="hs ${c}" href="#/product/${x.id}"><img src="${x
 const hbText=()=>COMBO.free?'🚚 সারা বাংলাদেশে ডেলিভারি ফ্রি · ক্যাশ অন ডেলিভারি':'🚚 সারা বাংলাদেশে ডেলিভারি · ক্যাশ অন ডেলিভারি';
 let HM={n:12,y:0,go:false};
 const hmHome=()=>{const h=location.hash;return!h||h==='#'||h==='#/'};
-const hmGrid=()=>{const L=mixCat(P),n=Math.min(HM.n,L.length),r=L.length-n;return grid(L.slice(0,n))+(r>0?`<div class="row" style="justify-content:center;margin-top:1.5rem"><button class="bt o" data-a="hmore">আরও দেখুন (${r}টি বাকি)</button></div>`:'')};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a="hmore"]');if(!b)return;const L=mixCat(P),sc=b.closest('section'),g=sc&&sc.querySelector('.g');if(!g)return;const f=HM.n;HM.n=Math.min(L.length,HM.n+12);g.insertAdjacentHTML('beforeend',L.slice(f,HM.n).map(card).join(''));const r=L.length-HM.n;if(r>0)b.textContent='আরও দেখুন ('+r+'টি বাকি)';else b.parentElement.remove()});
+const hmGrid=()=>{const L=mixCat(P),n=Math.min(HM.n,L.length),r=L.length-n;return grid(L.slice(0,n))+(r>0?`<div class="row" style="justify-content:center;margin-top:1.5rem"><button class="bt o" data-a="hmore">আরও দেখুন</button></div>`:'')};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a="hmore"]');if(!b)return;const L=mixCat(P),sc=b.closest('section'),g=sc&&sc.querySelector('.g');if(!g)return;const f=HM.n;HM.n=Math.min(L.length,HM.n+12);g.insertAdjacentHTML('beforeend',L.slice(f,HM.n).map(card).join(''));if(L.length-HM.n<=0)b.parentElement.remove()});
 document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href')||'';if(hmHome()&&/^#\/product\//.test(h)){HM.y=window.scrollY;HM.go=true}else if(/^#\/?$/.test(h)||hmHome())HM.go=false},true);
 window.addEventListener('hashchange',()=>{if(HM.go&&hmHome()){const y=HM.y;HM.go=false;setTimeout(()=>window.scrollTo(0,y),0);setTimeout(()=>window.scrollTo(0,y),300)}});
 const V={
