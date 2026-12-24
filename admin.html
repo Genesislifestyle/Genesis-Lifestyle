@@ -552,6 +552,11 @@
           <button class="secondary" id="ai_key_del">Key মুছে ফেলুন</button>
         </div>
         <span class="msg" id="ai_key_msg"></span>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem;align-items:center">
+          <button class="secondary" id="ai_test">Test connection</button>
+          <span class="msg" id="ai_test_msg"></span>
+        </div>
+        <p class="small" id="ai_last_error" style="color:#B01030"></p>
         <p class="small">খরচের হিসাব provider-এর অ্যাকাউন্ট থেকে কাটবে। অপব্যবহার ঠেকাতে চ্যাটে rate limit দেওয়া আছে; provider-এর ড্যাশবোর্ডে মাসিক খরচের সীমা (budget limit) বসিয়ে রাখা ভালো।</p>
       </div>
     </div>
@@ -1312,6 +1317,11 @@ async function aiKeyStatus(){
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { el.textContent = 'Key-এর অবস্থা দেখা যাচ্ছে না (সাইট deploy হওয়ার পর কাজ করবে)।'; AI_KEY_SET = false; aiSyncUI(); return; }
     AI_KEY_SET = !!j.keySet;
+    const le = document.getElementById('ai_last_error');
+    if (le) le.textContent = j.lastError
+      ? 'শেষ error (' + (j.lastError.at || '') + '): ' + (j.lastError.provider || '') + ' / ' +
+        (j.lastError.model || '') + ' — HTTP ' + (j.lastError.status || '?') + ': ' + (j.lastError.message || '')
+      : '';
     el.textContent = j.keySet
       ? '✓ API key সেট করা আছে (' + (j.keySource === 'secret' ? 'Cloudflare secret' : 'Cloudflare KV') + ')।'
       : (j.kvBound ? 'এখনো কোনো API key সেট করা নেই।'
@@ -1382,6 +1392,30 @@ document.getElementById('ai_key_save').addEventListener('click', async () => {
     aiKeyStatus();
     await saveAiSettings();
   } catch (e) { input.value = ''; msg.textContent = 'Key সেভ করা যায়নি, আবার চেষ্টা করুন।'; }
+});
+document.getElementById('ai_test').addEventListener('click', async () => {
+  const msg = document.getElementById('ai_test_msg'); msg.className = 'msg'; msg.style.color = '';
+  if (document.getElementById('ai_key').value.trim()) {
+    msg.textContent = 'আগে “Key সেভ করুন” চাপ দিন, তারপর Test করুন।'; return;
+  }
+  msg.textContent = 'টেস্ট হচ্ছে...';
+  if (!(await saveAiSettings())) { msg.textContent = 'সেটিংস সেভ হয়নি — উপরের error দেখুন।'; return; }
+  try {
+    const r = await fetch('/api/ai/admin/test', { method: 'POST', headers: await aiAuthHeaders() });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.ok) {
+      msg.style.color = '#0a7a42';
+      msg.textContent = '✓ Connection ঠিক আছে (' + j.provider + ' / ' + j.model + ')';
+    } else {
+      msg.style.color = '#B01030';
+      const hint = j.status === 400 ? ' — key বা model নাম ভুল হতে পারে (model খালি রাখলে default চলবে)'
+        : j.status === 403 ? ' — key restricted হতে পারে (AI Studio-তে key-এর restriction তুলে দিন)'
+        : j.status === 404 ? ' — model নাম ভুল, model খালি রেখে আবার সেভ করুন'
+        : j.status === 429 ? ' — quota শেষ/rate limit, কিছুক্ষণ পরে চেষ্টা করুন' : '';
+      msg.textContent = '✗ HTTP ' + (j.status || r.status) + ': ' + (j.message || j.error || 'অজানা error') + hint;
+    }
+  } catch (e) { msg.style.color = '#B01030'; msg.textContent = '✗ টেস্ট করা যায়নি, সংযোগ দেখে আবার চেষ্টা করুন।'; }
+  aiKeyStatus();
 });
 document.getElementById('ai_key_del').addEventListener('click', async () => {
   const msg = document.getElementById('ai_key_msg'); msg.className = 'msg';

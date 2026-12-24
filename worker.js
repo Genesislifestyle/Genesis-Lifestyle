@@ -121,7 +121,9 @@ function cleanAiCfg(v) {
   if (!v || typeof v !== 'object') return c;
   c.on = v.on === true;
   if (['gemini', 'grok', 'custom'].includes(v.provider)) c.provider = v.provider;
-  c.model = aStr(v.model, 80).replace(/[^\w.\/-]/g, '').replace(/^models\//i, '');
+  c.model = aStr(v.model, 80).replace(/\s+/g, '-').replace(/[^\w.\/-]/g, '')
+    .replace(/^models\//i, '').replace(/^-+|-+$/g, '');
+  if (c.provider === 'gemini') c.model = c.model.toLowerCase();
   c.baseUrl = aStr(v.baseUrl, 200);
   c.name = aStr(v.name, 60) || c.name;
   c.greeting = aStr(v.greeting, 300) || c.greeting;
@@ -258,6 +260,39 @@ function safeBaseUrl(cfg) {
       /^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h)) return '';
   return raw.replace(/\/+$/, '');
 }
+function scrubSecret(s, key) {
+  let out = String(s || '');
+  if (key) out = out.split(key).join('[key]');
+  return out.replace(/AIza[\w-]{10,}/g, '[key]').replace(/\bsk-[\w-]{10,}/g, '[key]')
+    .replace(/\s+/g, ' ').trim().slice(0, 300);
+}
+async function providerError(r, cfg, model, key) {
+  let msg = '';
+  try {
+    const t = await r.text();
+    try { const j = JSON.parse(t); msg = (j.error && (j.error.message || j.error.status)) || j.message || ''; }
+    catch (e) { msg = t; }
+  } catch (e) { /* body unreadable */ }
+  const err = new Error('provider_' + r.status);
+  err.isProviderError = true; err.status = r.status; err.provider = cfg.provider; err.model = model;
+  err.providerMessage = scrubSecret(msg, key) || ('HTTP ' + r.status);
+  return err;
+}
+function emptyProviderError(cfg, model, detail) {
+  const err = new Error('provider_empty');
+  err.isProviderError = true; err.status = 200; err.provider = cfg.provider; err.model = model;
+  err.providerMessage = scrubSecret(detail || 'Provider returned an empty reply');
+  return err;
+}
+async function recordAiError(env, cfg, e) {
+  if (!env || !env.AI_KV || !e || !e.isProviderError) return;
+  try {
+    await env.AI_KV.put('ai_last_error', JSON.stringify({
+      at: new Date().toISOString(), provider: e.provider || cfg.provider,
+      model: e.model || cfg.model || AI_MODELS[cfg.provider],
+      status: e.status || 0, message: scrubSecret(e.providerMessage || e.message) }));
+  } catch (err) { /* diagnostics are best effort */ }
+}
 async function callProvider(cfg, key, system, messages) {
   const model = cfg.model || AI_MODELS[cfg.provider];
   const ctl = new AbortController();
@@ -272,26 +307,30 @@ async function callProvider(cfg, key, system, messages) {
           systemInstruction: { parts: [{ text: system }] },
           contents: messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
           generationConfig: Object.assign({ maxOutputTokens: cfg.maxTokens, temperature: 0.4 },
-            /flash/i.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {})
+            /^gemini-2\.5-flash/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {})
         }) });
-      if (!r.ok) throw new Error('provider_' + r.status);
+      if (!r.ok) throw await providerError(r, cfg, model, key);
       const j = await r.json();
       const parts = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
       const text = Array.isArray(parts) ? parts.map(p => p.text || '').join('').trim() : '';
-      if (!text) throw new Error('provider_empty');
+      if (!text) throw emptyProviderError(cfg, model,
+        'Empty reply' + (j && j.candidates && j.candidates[0] && j.candidates[0].finishReason
+          ? ' (finishReason: ' + j.candidates[0].finishReason + ')' : '') +
+        (j && j.promptFeedback && j.promptFeedback.blockReason
+          ? ' (blocked: ' + j.promptFeedback.blockReason + ')' : ''));
       return text;
     }
     const base = safeBaseUrl(cfg);
-    if (!base) throw new Error('bad_base_url');
+    if (!base) { const e = emptyProviderError(cfg, model, 'Invalid API base URL'); e.status = 0; throw e; }
     const r = await fetch(base + '/chat/completions', {
       method: 'POST', signal: ctl.signal,
       headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key },
       body: JSON.stringify({ model, max_tokens: cfg.maxTokens, temperature: 0.4,
         messages: [{ role: 'system', content: system }].concat(messages) }) });
-    if (!r.ok) throw new Error('provider_' + r.status);
+    if (!r.ok) throw await providerError(r, cfg, model, key);
     const j = await r.json();
     const text = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-    if (!text || !String(text).trim()) throw new Error('provider_empty');
+    if (!text || !String(text).trim()) throw emptyProviderError(cfg, model);
     return String(text).trim();
   } finally { clearTimeout(timer); }
 }
@@ -385,8 +424,29 @@ async function handleAi(req, env, u) {
     }
     if (path === '/api/ai/admin/status' && req.method === 'GET') {
       const kvKey = env.AI_KV ? await env.AI_KV.get('ai_api_key').catch(() => null) : null;
+      let lastError = null;
+      if (env.AI_KV) {
+        try { const raw = await env.AI_KV.get('ai_last_error'); if (raw) lastError = JSON.parse(raw); }
+        catch (e) { /* ignore corrupt diagnostics */ }
+      }
       return jres({ kvBound: !!env.AI_KV, keySet: !!(kvKey || env.AI_API_KEY),
-        keySource: kvKey ? 'kv' : env.AI_API_KEY ? 'secret' : null });
+        keySource: kvKey ? 'kv' : env.AI_API_KEY ? 'secret' : null, lastError });
+    }
+    if (path === '/api/ai/admin/test' && req.method === 'POST') {
+      const { ai } = await aiSettings(env);
+      const key = await aiKey(env);
+      const model = ai.model || AI_MODELS[ai.provider];
+      if (!key) return jres({ ok: false, provider: ai.provider, model, status: 0,
+        message: 'কোনো API key সেট করা নেই। আগে key সেভ করুন।' }, 503);
+      try {
+        const reply = await callProvider(Object.assign({}, ai, { maxTokens: 64 }), key,
+          'Reply with OK only.', [{ role: 'user', content: 'Reply with OK' }]);
+        return jres({ ok: true, provider: ai.provider, model, reply: reply.slice(0, 100) });
+      } catch (e) {
+        await recordAiError(env, ai, e);
+        return jres({ ok: false, provider: ai.provider, model,
+          status: e.status || 0, message: scrubSecret(e.providerMessage || e.message, key) }, 502);
+      }
     }
     if (path === '/api/ai/admin/key' && req.method === 'POST') {
       if (!env.AI_KV) return jres({ error: 'kv_not_bound',
@@ -412,15 +472,20 @@ async function handleAi(req, env, u) {
     const clean = msgs.filter(m => m && ['user', 'assistant'].includes(m.role) && typeof m.content === 'string')
       .map(m => ({ role: m.role, content: m.content.slice(0, 1000) })).filter(m => m.content.trim());
     if (!clean.length || clean[clean.length - 1].role !== 'user') return jres({ error: 'bad_messages' }, 400);
+    let aiCfg = null;
     try {
       const { site, ai, combo } = await aiSettings(env);
+      aiCfg = ai;
       if (!ai.on) return jres({ error: 'assistant_off' }, 403);
       const key = await aiKey(env);
       if (!key) return jres({ error: 'no_key' }, 503);
       const products = await sb('products?select=id,name,category,price,old_price,colors,stock,description,active,is_new&limit=200');
       const reply = await callProvider(ai, key, systemPrompt(ai, buildContext(products, site, combo)), clean);
       return jres({ reply });
-    } catch (e) { return jres({ error: 'provider_error' }, 502); }
+    } catch (e) {
+      if (aiCfg) await recordAiError(env, aiCfg, e);
+      return jres({ error: 'provider_error' }, 502);
+    }
   }
 
   if (path === '/api/ai/order' && req.method === 'POST') {
@@ -445,4 +510,4 @@ async function handleAi(req, env, u) {
 
   return jres({ error: 'not_found' }, 404);
 }
-export const _aiTest = { cleanAiCfg, cleanSiteCfg, buildContext, systemPrompt, computeOrder, safeBaseUrl, handleAi };
+export const _aiTest = { cleanAiCfg, cleanSiteCfg, buildContext, systemPrompt, computeOrder, safeBaseUrl, handleAi, callProvider, scrubSecret };
