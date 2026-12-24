@@ -1313,12 +1313,12 @@ async function aiKeyStatus(){
 }
 document.getElementById('ai_provider').addEventListener('change', aiSyncUI);
 document.getElementById('ai_on').addEventListener('change', aiSyncUI);
-document.getElementById('ai_save').addEventListener('click', async () => {
+async function saveAiSettings(){
   const msg = document.getElementById('ai_msg'); msg.className = 'msg';
   const provider = document.getElementById('ai_provider').value;
   const baseUrl = document.getElementById('ai_base').value.trim();
   if (provider === 'custom' && baseUrl && !/^https:\/\//i.test(baseUrl)) {
-    msg.textContent = 'Base URL https:// দিয়ে শুরু হতে হবে।'; return;
+    msg.textContent = 'Base URL https:// দিয়ে শুরু হতে হবে।'; return false;
   }
   const tokens = parseInt(document.getElementById('ai_tokens').value, 10);
   const value = {
@@ -1331,9 +1331,19 @@ document.getElementById('ai_save').addEventListener('click', async () => {
     maxTokens: Math.max(128, Math.min(1024, tokens || 512))
   };
   const { error } = await sb.from('site_settings').upsert({ key: 'ai', value, updated_at: new Date().toISOString() });
-  if (error) { msg.textContent = 'Error: ' + error.message; return; }
+  if (error) { msg.textContent = 'Error: ' + error.message; return false; }
   msg.textContent = 'সেভ হয়েছে ✓ (সাইটে রিফ্রেশ দিলে দেখা যাবে)';
   aiSyncUI();
+  return true;
+}
+async function saveAiKeyIfEntered(){
+  const input = document.getElementById('ai_key');
+  if (!input.value.trim()) return true;
+  document.getElementById('ai_key_save').click();
+  return true;
+}
+document.getElementById('ai_save').addEventListener('click', async () => {
+  if (await saveAiSettings()) await saveAiKeyIfEntered();
 });
 document.getElementById('ai_key_save').addEventListener('click', async () => {
   const msg = document.getElementById('ai_key_msg'); msg.className = 'msg';
@@ -1350,6 +1360,7 @@ document.getElementById('ai_key_save').addEventListener('click', async () => {
     if (!r.ok) { msg.textContent = j.message || ('Error: ' + (j.error || r.status)); return; }
     msg.textContent = 'Key সেভ হয়েছে ✓';
     aiKeyStatus();
+    await saveAiSettings();
   } catch (e) { input.value = ''; msg.textContent = 'Key সেভ করা যায়নি, আবার চেষ্টা করুন।'; }
 });
 document.getElementById('ai_key_del').addEventListener('click', async () => {
