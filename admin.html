@@ -1320,7 +1320,7 @@ function aiSyncUI(){
   document.getElementById('ai_key_base_row').classList.toggle('hidden', p !== 'custom');
   document.getElementById('ai_warn').textContent =
     (document.getElementById('ai_on').checked && !AI_KEY_SET)
-      ? '⚠️ Customer Support ON আছে কিন্তু ব্যবহারযোগ্য API key নেই — key না দিলে সাইটে চ্যাট বাটন দেখাবে না।' : '';
+      ? '⚠️ Customer Support ON আছে কিন্তু কোনো API key save করা নেই — একবার key যোগ করলেই হবে, বার বার set করতে হবে না।' : '';
 }
 async function aiAuthHeaders(){
   const { data } = await sb.auth.getSession();
@@ -1350,9 +1350,9 @@ async function loadAi(){
 function aiStatusBadge(e){
   if (!e.enabled) return '<span style="color:#888">বন্ধ (disabled)</span>';
   if (e.id === AI_ACTIVE_ID) return '<span style="color:#0a7a42;font-weight:700">● এখন চলছে</span>';
-  if (e.status === 'exhausted') return '<span style="color:#B01030">quota শেষ — বিরতিতে আছে</span>';
-  if (e.status === 'bad') return '<span style="color:#B01030">key invalid</span>';
-  return '<span style="color:#0a7a42">ready</span>';
+  if (e.status === 'exhausted') return '<span style="color:#B45309">✓ key save আছে — quota বিরতিতে, auto আবার try হবে</span>';
+  if (e.status === 'bad') return '<span style="color:#B45309">✓ key save আছে — invalid মনে হচ্ছে, ১ ঘণ্টা পর auto recheck হবে</span>';
+  return '<span style="color:#0a7a42">✓ key save আছে — ready</span>';
 }
 function renderAiKeys(){
   const box = document.getElementById('ai_keys_list');
@@ -1438,7 +1438,7 @@ async function aiKeyStatus(){
         (j.lastError.model || '') + ' — HTTP ' + (j.lastError.status || '?') + ': ' + (j.lastError.message || '')
       : '';
     el.textContent = AI_KEYS.length
-      ? '✓ মোট ' + AI_KEYS.length + 'টি key আছে' + (j.activeLabel ? ' — এখন চলছে: ' + j.activeLabel : ' — কিন্তু একটাও এখন ব্যবহারযোগ্য না (quota/invalid/disabled)') + '।'
+      ? '✓ মোট ' + AI_KEYS.length + 'টি key save আছে — বার বার API set করতে হবে না' + (j.activeLabel ? ' — এখন চলছে: ' + j.activeLabel : '') + '। quota শেষ/invalid হলেও key মুছবে না, auto আবার try হবে।'
       : (j.kvBound ? 'এখনো কোনো API key যোগ করা হয়নি।'
                    : '⚠️ Cloudflare KV binding (AI_KV) এখনো যোগ করা হয়নি।');
   } catch (e) { el.textContent = 'Key-এর অবস্থা দেখা যাচ্ছে না।'; }
