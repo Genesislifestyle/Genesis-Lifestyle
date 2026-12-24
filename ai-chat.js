@@ -112,8 +112,8 @@
     var style = document.createElement('style');
     style.textContent =
       '.cspanel,.cspanel *,.csbtn{box-sizing:border-box}' +
-      '.csbtn{position:fixed;right:1rem;bottom:calc(5.4rem + env(safe-area-inset-bottom,0px));z-index:20;border:0;border-radius:99px;background:#111;color:#F3D27A;display:flex;align-items:center;gap:.45rem;padding:.72rem 1rem;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35);font-weight:700;font-size:.9rem}' +
-      '.csbtn svg{width:20px;height:20px}' +
+      '.csbtn{position:fixed;right:1rem;bottom:calc(5.4rem + env(safe-area-inset-bottom,0px));z-index:20;border:0;border-radius:99px;background:#111;color:#F3D27A;display:flex;align-items:center;justify-content:center;width:52px;height:52px;padding:0;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35)}' +
+      '.csbtn svg{width:26px;height:26px}' +
       'body[data-route="cart"] .csbtn,body[data-route="checkout"] .csbtn{bottom:calc(9.6rem + env(safe-area-inset-bottom,0px))}' +
       '.cspanel{position:fixed;right:1rem;bottom:calc(9.6rem + env(safe-area-inset-bottom,0px));z-index:30;width:min(380px,calc(100vw - 2rem));height:min(560px,74vh);background:#fff;color:#161616;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden;font-size:.95rem}' +
       'body[data-route="cart"] .cspanel,body[data-route="checkout"] .cspanel{bottom:calc(13.8rem + env(safe-area-inset-bottom,0px));height:min(460px,58vh)}' +
@@ -159,7 +159,7 @@
     btn.className = 'csbtn'; btn.type = 'button';
     btn.setAttribute('aria-label', 'Customer Support');
     btn.title = 'Customer Support';
-    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="2.6"/></svg><span>Customer Support</span>';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="2.6"/></svg>';
     document.body.appendChild(btn);
 
     var panel = null, history = [], busy = false, greeted = false, productContext = '';
