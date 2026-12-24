@@ -304,7 +304,7 @@
       <div class="tab" data-tab="reviews">রিভিউ</div>
       <div class="tab" data-tab="combo">কম্বো অফার</div>
       <div class="tab" data-tab="settings">সেটিংস</div>
-      <div class="tab" data-tab="ai">AI Assistant</div>
+      <div class="tab" data-tab="ai">Customer Support</div>
     </div>
 
     <div id="tab-dash">
@@ -515,49 +515,52 @@
 
     <div id="tab-ai" class="hidden">
       <div class="card">
-        <h3 style="margin-top:0">AI কাস্টমার সাপোর্ট অ্যাসিস্ট্যান্ট</h3>
-        <p class="small">চালু (ON) করলে ওয়েবসাইটে কাস্টমাররা চ্যাট বাটন দেখতে পাবে; বন্ধ (OFF) থাকলে কিছুই দেখাবে না। অ্যাসিস্ট্যান্ট সাইটের হালনাগাদ পণ্য, দাম, ডেলিভারি ও সময় পড়ে উত্তর দেবে এবং চ্যাটেই ক্যাশ অন ডেলিভারি অর্ডার নিতে পারবে (কাস্টমার নিশ্চিত বাটনে চাপ দিলে তবেই অর্ডার জমা হবে, Orders ট্যাবে দেখা যাবে)।</p>
-        <label style="display:flex;gap:.6rem;align-items:center;margin:.6rem 0"><input type="checkbox" id="ai_on" style="width:auto"> AI অ্যাসিস্ট্যান্ট চালু (ON)</label>
+        <h3 style="margin-top:0">Customer Support (Sajid)</h3>
+        <p class="small">চালু (ON) করলে ওয়েবসাইটে কাস্টমাররা Customer Support চ্যাট বাটন দেখতে পাবে; বন্ধ (OFF) থাকলে কিছুই দেখাবে না। সাজিদ সাইটের হালনাগাদ পণ্য, দাম, ডেলিভারি ও সময় পড়ে উত্তর দেবে, প্রোডাক্ট কার্ড দেখাবে এবং চ্যাটেই ক্যাশ অন ডেলিভারি অর্ডার নিতে পারবে (কাস্টমার নিশ্চিত বাটনে চাপ দিলে তবেই অর্ডার জমা হবে, Orders ট্যাবে দেখা যাবে)।</p>
+        <label style="display:flex;gap:.6rem;align-items:center;margin:.6rem 0"><input type="checkbox" id="ai_on" style="width:auto"> Customer Support চালু (ON)</label>
         <p class="small" id="ai_warn" style="color:#B01030"></p>
         <div class="row2">
-          <div><label>Provider</label>
-            <select id="ai_provider">
-              <option value="gemini">Gemini (Google)</option>
-              <option value="grok">Grok (xAI)</option>
-              <option value="custom">OpenAI-compatible (অন্য API)</option>
-            </select></div>
-          <div><label>Model (খালি = auto, Gemini নিজে খুঁজে নেবে)</label><input id="ai_model" placeholder="খালি = auto"></div>
-        </div>
-        <div id="ai_base_row" class="hidden">
-          <label>API Base URL (শুধু OpenAI-compatible-এর জন্য)</label>
-          <input id="ai_base" placeholder="https://api.openai.com/v1">
-        </div>
-        <div class="row2">
-          <div><label>অ্যাসিস্ট্যান্টের নাম</label><input id="ai_name" value="Genesis Assistant"></div>
+          <div><label>নাম (যেমন Sajid)</label><input id="ai_name" value="Sajid"></div>
           <div><label>উত্তরের সর্বোচ্চ দৈর্ঘ্য (tokens)</label><input id="ai_tokens" type="number" min="128" max="1024" value="512"></div>
         </div>
         <label>প্রথম শুভেচ্ছা বার্তা</label>
         <textarea id="ai_greeting" rows="2" maxlength="300"></textarea>
-        <button class="primary" id="ai_save" style="margin-top:.8rem">AI সেটিংস সেভ করুন</button>
+        <label>আপনার নির্দেশনা (Instruction box) — সাজিদকে যেভাবে বলতে চান সেভাবে লিখুন</label>
+        <textarea id="ai_instructions" rows="4" maxlength="2000" placeholder="যেমন: সবসময় ভদ্রভাবে বলবে, কোনো অফার থাকলে জানাবে, ডেলিভারি নিয়ে জিজ্ঞেস করলে Bogura-র ভেতরে ২ দিন বলবে..."></textarea>
+        <button class="primary" id="ai_save" style="margin-top:.8rem">সেটিংস সেভ করুন</button>
         <span class="msg" id="ai_msg"></span>
       </div>
       <div class="card">
-        <h3 style="margin-top:0">API Key (গোপন)</h3>
-        <p class="small">Key শুধু সার্ভারে (Cloudflare) জমা থাকে — ওয়েবসাইটের কোডে বা কাস্টমারের ব্রাউজারে কখনো যায় না, আর এখানেও আর দেখা যাবে না। বদলাতে চাইলে নতুন key দিয়ে আবার সেভ করুন।</p>
+        <h3 style="margin-top:0">API Keys (unlimited, গোপন)</h3>
+        <p class="small">যত খুশি key যোগ করা যাবে — Gemini, Grok বা অন্য যেকোনো AI। উপর থেকে নিচের ক্রমে ব্যবহার হবে; একটার credit/quota শেষ হলে বা key invalid হলে অটোমেটিক পরেরটায় switch করে যাবে। Key শুধু সার্ভারে (Cloudflare) জমা থাকে — ওয়েবসাইটে বা কাস্টমারের ব্রাউজারে কখনো যায় না, এখানেও আর দেখা যাবে না।</p>
         <p class="small" id="ai_key_status">Key-এর অবস্থা দেখা হচ্ছে...</p>
-        <label>নতুন API key</label>
+        <div id="ai_keys_list"></div>
+        <h4 id="ai_key_form_title" style="margin:1rem 0 .4rem">নতুন key যোগ করুন</h4>
+        <div class="row2">
+          <div><label>Label / নাম</label><input id="ai_key_label" placeholder="যেমন Gemini 1"></div>
+          <div><label>Provider</label>
+            <select id="ai_key_provider">
+              <option value="gemini">Gemini (Google)</option>
+              <option value="grok">Grok (xAI)</option>
+              <option value="custom">OpenAI-compatible (অন্য AI)</option>
+            </select></div>
+        </div>
+        <div class="row2">
+          <div><label>Model (খালি = auto/default)</label><input id="ai_key_model" placeholder="খালি = auto"></div>
+          <div id="ai_key_base_row" class="hidden"><label>API Base URL</label>
+            <input id="ai_key_base" placeholder="https://api.openai.com/v1"></div>
+        </div>
+        <label id="ai_key_input_label">API key</label>
         <input id="ai_key" type="password" autocomplete="off" placeholder="key পেস্ট করুন">
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem">
-          <button class="primary" id="ai_key_save">Key সেভ করুন</button>
-          <button class="secondary" id="ai_key_del">Key মুছে ফেলুন</button>
+          <button class="primary" id="ai_key_save">Key যোগ করুন</button>
+          <button class="secondary hidden" id="ai_key_cancel">Edit বাতিল</button>
+          <button class="secondary" id="ai_test">সব key test (ক্রমে)</button>
         </div>
         <span class="msg" id="ai_key_msg"></span>
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem;align-items:center">
-          <button class="secondary" id="ai_test">Test connection</button>
-          <span class="msg" id="ai_test_msg"></span>
-        </div>
+        <div style="margin-top:.5rem"><span class="msg" id="ai_test_msg"></span></div>
         <p class="small" id="ai_last_error" style="color:#B01030"></p>
-        <p class="small">খরচের হিসাব provider-এর অ্যাকাউন্ট থেকে কাটবে। অপব্যবহার ঠেকাতে চ্যাটে rate limit দেওয়া আছে; provider-এর ড্যাশবোর্ডে মাসিক খরচের সীমা (budget limit) বসিয়ে রাখা ভালো।</p>
+        <p class="small">খরচ provider-এর অ্যাকাউন্ট থেকে কাটবে। Quota শেষ হওয়া key ৬ ঘণ্টা বিরতির পর আবার try হবে; চাইলে Reset চেপে আগেই চালু করা যাবে।</p>
       </div>
     </div>
 
@@ -1271,18 +1274,17 @@ document.getElementById('st_save').addEventListener('click', async () => {
   ST = value; msg.textContent = 'সেভ হয়েছে ✓ (সাইটে রিফ্রেশ দিলে দেখা যাবে)';
 });
 
-// ---------- AI ASSISTANT (config in Cloudflare KV via worker; API key server-side only) ----------
-const AI_DEF = { on:false, provider:'gemini', model:'', baseUrl:'', name:'Genesis Assistant',
-  greeting:'আসসালামু আলাইকুম! আমি Genesis Lifestyle-এর সহকারী। পণ্য, দাম, সাইজ বা অর্ডার নিয়ে জিজ্ঞেস করুন।', maxTokens:512 };
-const AI_MODEL_PH = { gemini:'খালি = auto (সব Gemini model try করে যেটা চলবে সেটাই বসবে)', grok:'grok-3-mini', custom:'gpt-4o-mini' };
-let AI_KEY_SET = false;
+// ---------- CUSTOMER SUPPORT (config + unlimited key pool in Cloudflare KV via worker) ----------
+const AI_DEF = { on:false, provider:'gemini', model:'', baseUrl:'', name:'Sajid',
+  greeting:'আসসালামু আলাইকুম! আমি Genesis Lifestyle থেকে সাজিদ বলছি। কীভাবে সাহায্য করতে পারি?',
+  customInstructions:'', maxTokens:512 };
+let AI_KEY_SET = false, AI_KEYS = [], AI_ACTIVE_ID = null, AI_EDIT_ID = null;
 function aiSyncUI(){
-  const p = document.getElementById('ai_provider').value;
-  document.getElementById('ai_base_row').classList.toggle('hidden', p !== 'custom');
-  document.getElementById('ai_model').placeholder = AI_MODEL_PH[p] || '';
+  const p = document.getElementById('ai_key_provider').value;
+  document.getElementById('ai_key_base_row').classList.toggle('hidden', p !== 'custom');
   document.getElementById('ai_warn').textContent =
     (document.getElementById('ai_on').checked && !AI_KEY_SET)
-      ? '⚠️ অ্যাসিস্ট্যান্ট ON আছে কিন্তু API key সেট করা নেই — key না দিলে সাইটে চ্যাট বাটন দেখাবে না।' : '';
+      ? '⚠️ Customer Support ON আছে কিন্তু ব্যবহারযোগ্য API key নেই — key না দিলে সাইটে চ্যাট বাটন দেখাবে না।' : '';
 }
 async function aiAuthHeaders(){
   const { data } = await sb.auth.getSession();
@@ -1294,21 +1296,95 @@ async function loadAi(){
     const r = await fetch('/api/ai/admin/config', { headers: await aiAuthHeaders() });
     const j = await r.json().catch(() => ({}));
     if (r.ok && j.config && typeof j.config === 'object') v = j.config;
-  } catch (e) { /* fall through to Supabase read */ }
+  } catch (e) { /* fall through */ }
   if (!v) {
     const { data, error } = await sb.from('site_settings').select('value').eq('key', 'ai').maybeSingle();
     v = (!error && data && data.value && typeof data.value === 'object') ? data.value : {};
   }
   const cfg = Object.assign({}, AI_DEF, v);
+  if (cfg.name === 'Genesis Assistant') cfg.name = 'Sajid';
   document.getElementById('ai_on').checked = cfg.on === true;
-  document.getElementById('ai_provider').value = ['gemini','grok','custom'].includes(cfg.provider) ? cfg.provider : 'gemini';
-  document.getElementById('ai_model').value = cfg.model || '';
-  document.getElementById('ai_base').value = cfg.baseUrl || '';
   document.getElementById('ai_name').value = cfg.name || AI_DEF.name;
   document.getElementById('ai_greeting').value = cfg.greeting || AI_DEF.greeting;
+  document.getElementById('ai_instructions').value = cfg.customInstructions || '';
   document.getElementById('ai_tokens').value = cfg.maxTokens || 512;
   aiSyncUI();
   aiKeyStatus();
+}
+function aiStatusBadge(e){
+  if (!e.enabled) return '<span style="color:#888">বন্ধ (disabled)</span>';
+  if (e.id === AI_ACTIVE_ID) return '<span style="color:#0a7a42;font-weight:700">● এখন চলছে</span>';
+  if (e.status === 'exhausted') return '<span style="color:#B01030">quota শেষ — বিরতিতে আছে</span>';
+  if (e.status === 'bad') return '<span style="color:#B01030">key invalid</span>';
+  return '<span style="color:#0a7a42">ready</span>';
+}
+function renderAiKeys(){
+  const box = document.getElementById('ai_keys_list');
+  if (!AI_KEYS.length) { box.innerHTML = '<p class="small">এখনো কোনো key যোগ করা হয়নি। নিচে প্রথম key যোগ করুন।</p>'; return; }
+  box.innerHTML = AI_KEYS.map((e, i) =>
+    '<div style="border:1px solid #444;border-radius:10px;padding:.7rem;margin:.5rem 0">' +
+    '<div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">' +
+    '<b>' + (i + 1) + '. ' + esc(e.label) + '</b><span class="small">' + esc(e.provider) +
+    (e.model ? ' / ' + esc(e.model) : ' / auto model') + ' · ' + esc(e.masked) + '</span>' +
+    aiStatusBadge(e) + '</div>' +
+    (e.lastError ? '<p class="small" style="color:#B01030;margin:.3rem 0">শেষ error: ' + esc(e.lastError) + '</p>' : '') +
+    '<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem">' +
+    '<button class="secondary" data-kact="up" data-id="' + esc(e.id) + '">↑ আগে</button>' +
+    '<button class="secondary" data-kact="down" data-id="' + esc(e.id) + '">↓ পরে</button>' +
+    '<button class="secondary" data-kact="test" data-id="' + esc(e.id) + '">Test</button>' +
+    '<button class="secondary" data-kact="edit" data-id="' + esc(e.id) + '">Edit</button>' +
+    '<button class="secondary" data-kact="toggle" data-id="' + esc(e.id) + '">' + (e.enabled ? 'বন্ধ করুন' : 'চালু করুন') + '</button>' +
+    '<button class="secondary" data-kact="reset" data-id="' + esc(e.id) + '">Reset</button>' +
+    '<button class="secondary" data-kact="delete" data-id="' + esc(e.id) + '">মুছুন</button>' +
+    '</div></div>').join('');
+  box.querySelectorAll('[data-kact]').forEach(b => b.addEventListener('click', () => aiKeyAction(b.dataset.kact, b.dataset.id)));
+}
+async function aiKeysCall(body){
+  const r = await fetch('/api/ai/admin/keys', { method: 'POST',
+    headers: Object.assign({ 'content-type': 'application/json' }, await aiAuthHeaders()),
+    body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (j.keys) { AI_KEYS = j.keys; }
+  return { ok: r.ok && j.ok, j, status: r.status };
+}
+async function aiKeyAction(act, id){
+  const msg = document.getElementById('ai_key_msg'); msg.className = 'msg';
+  const entry = AI_KEYS.find(e => e.id === id);
+  if (act === 'edit' && entry) {
+    AI_EDIT_ID = id;
+    document.getElementById('ai_key_form_title').textContent = 'Key edit করুন: ' + entry.label;
+    document.getElementById('ai_key_label').value = entry.label;
+    document.getElementById('ai_key_provider').value = entry.provider;
+    document.getElementById('ai_key_model').value = entry.model || '';
+    document.getElementById('ai_key_base').value = entry.baseUrl || '';
+    document.getElementById('ai_key').value = '';
+    document.getElementById('ai_key_input_label').textContent = 'নতুন API key (খালি রাখলে আগেরটাই থাকবে)';
+    document.getElementById('ai_key_save').textContent = 'পরিবর্তন সেভ করুন';
+    document.getElementById('ai_key_cancel').classList.remove('hidden');
+    aiSyncUI();
+    document.getElementById('ai_key_label').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  if (act === 'test') { await runAiTest(id); return; }
+  if (act === 'delete' && !confirm('এই key মুছে ফেলবেন?')) return;
+  const body = act === 'up' || act === 'down' ? { action: 'move', id, dir: act }
+    : act === 'toggle' ? { action: 'toggle', id, enabled: !(entry && entry.enabled) }
+    : { action: act, id };
+  msg.textContent = 'হচ্ছে...';
+  const { ok, j } = await aiKeysCall(body);
+  msg.textContent = ok ? 'হয়ে গেছে ✓' : ('Error: ' + (j.message || j.error || 'হয়নি'));
+  await aiKeyStatus();
+}
+function aiKeyFormReset(){
+  AI_EDIT_ID = null;
+  document.getElementById('ai_key_form_title').textContent = 'নতুন key যোগ করুন';
+  document.getElementById('ai_key_label').value = '';
+  document.getElementById('ai_key_model').value = '';
+  document.getElementById('ai_key_base').value = '';
+  document.getElementById('ai_key').value = '';
+  document.getElementById('ai_key_input_label').textContent = 'API key';
+  document.getElementById('ai_key_save').textContent = 'Key যোগ করুন';
+  document.getElementById('ai_key_cancel').classList.add('hidden');
 }
 async function aiKeyStatus(){
   const el = document.getElementById('ai_key_status');
@@ -1317,35 +1393,31 @@ async function aiKeyStatus(){
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { el.textContent = 'Key-এর অবস্থা দেখা যাচ্ছে না (সাইট deploy হওয়ার পর কাজ করবে)।'; AI_KEY_SET = false; aiSyncUI(); return; }
     AI_KEY_SET = !!j.keySet;
+    AI_KEYS = Array.isArray(j.keys) ? j.keys : [];
+    AI_ACTIVE_ID = j.activeKeyId || null;
+    renderAiKeys();
     const le = document.getElementById('ai_last_error');
     if (le) le.textContent = j.lastError
       ? 'শেষ error (' + (j.lastError.at || '') + '): ' + (j.lastError.provider || '') + ' / ' +
         (j.lastError.model || '') + ' — HTTP ' + (j.lastError.status || '?') + ': ' + (j.lastError.message || '')
       : '';
-    el.textContent = j.keySet
-      ? '✓ API key সেট করা আছে (' + (j.keySource === 'secret' ? 'Cloudflare secret' : 'Cloudflare KV') + ')।'
-      : (j.kvBound ? 'এখনো কোনো API key সেট করা নেই।'
-                   : '⚠️ Cloudflare KV binding (AI_KV) এখনো যোগ করা হয়নি — deploy-এর সময় dashboard থেকে KV namespace বানিয়ে AI_KV binding যোগ করুন, অথবা Worker secret AI_API_KEY সেট করুন। তারপর এখান থেকে key সেভ করা যাবে।');
+    el.textContent = AI_KEYS.length
+      ? '✓ মোট ' + AI_KEYS.length + 'টি key আছে' + (j.activeLabel ? ' — এখন চলছে: ' + j.activeLabel : ' — কিন্তু একটাও এখন ব্যবহারযোগ্য না (quota/invalid/disabled)') + '।'
+      : (j.kvBound ? 'এখনো কোনো API key যোগ করা হয়নি।'
+                   : '⚠️ Cloudflare KV binding (AI_KV) এখনো যোগ করা হয়নি।');
   } catch (e) { el.textContent = 'Key-এর অবস্থা দেখা যাচ্ছে না।'; }
   aiSyncUI();
 }
-document.getElementById('ai_provider').addEventListener('change', aiSyncUI);
+document.getElementById('ai_key_provider').addEventListener('change', aiSyncUI);
 document.getElementById('ai_on').addEventListener('change', aiSyncUI);
 async function saveAiSettings(){
   const msg = document.getElementById('ai_msg'); msg.className = 'msg';
-  const provider = document.getElementById('ai_provider').value;
-  const baseUrl = document.getElementById('ai_base').value.trim();
-  if (provider === 'custom' && baseUrl && !/^https:\/\//i.test(baseUrl)) {
-    msg.textContent = 'Base URL https:// দিয়ে শুরু হতে হবে।'; return false;
-  }
   const tokens = parseInt(document.getElementById('ai_tokens').value, 10);
   const value = {
     on: document.getElementById('ai_on').checked,
-    provider,
-    model: document.getElementById('ai_model').value.trim(),
-    baseUrl: provider === 'custom' ? baseUrl : '',
     name: document.getElementById('ai_name').value.trim() || AI_DEF.name,
     greeting: document.getElementById('ai_greeting').value.trim() || AI_DEF.greeting,
+    customInstructions: document.getElementById('ai_instructions').value.trim().slice(0, 2000),
     maxTokens: Math.max(128, Math.min(1024, tokens || 512))
   };
   msg.textContent = 'সেভ হচ্ছে...';
@@ -1355,88 +1427,63 @@ async function saveAiSettings(){
       body: JSON.stringify({ config: value }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.ok) {
-      msg.textContent = 'Error: ' + (j.message || j.error || ('HTTP ' + r.status)) +
-        ' — আবার লগইন করে চেষ্টা করুন।';
+      msg.textContent = 'Error: ' + (j.message || j.error || ('HTTP ' + r.status)) + ' — আবার লগইন করে চেষ্টা করুন।';
       return false;
     }
   } catch (e) { msg.textContent = 'Error: সেভ করা যায়নি, সংযোগ দেখে আবার চেষ্টা করুন।'; return false; }
-  // best-effort mirror to Supabase (worker KV config is the source of truth)
   try { await sb.from('site_settings').upsert({ key: 'ai', value, updated_at: new Date().toISOString() }); } catch (e) {}
   msg.textContent = 'সেভ হয়েছে ✓ (সাইটে রিফ্রেশ দিলে দেখা যাবে)';
   aiSyncUI();
   return true;
 }
-async function saveAiKeyIfEntered(){
-  const input = document.getElementById('ai_key');
-  if (!input.value.trim()) return true;
-  document.getElementById('ai_key_save').click();
-  return true;
-}
-document.getElementById('ai_save').addEventListener('click', async () => {
-  if (await saveAiSettings()) await saveAiKeyIfEntered();
-});
+document.getElementById('ai_save').addEventListener('click', saveAiSettings);
+document.getElementById('ai_key_cancel').addEventListener('click', aiKeyFormReset);
 document.getElementById('ai_key_save').addEventListener('click', async () => {
   const msg = document.getElementById('ai_key_msg'); msg.className = 'msg';
-  const input = document.getElementById('ai_key');
-  const key = input.value.trim();
-  if (key.length < 10 || /\s/.test(key)) { msg.textContent = 'সঠিক API key দিন।'; return; }
+  const key = document.getElementById('ai_key').value.trim();
+  if (!AI_EDIT_ID && (key.length < 10 || /\s/.test(key))) { msg.textContent = 'সঠিক API key দিন।'; return; }
+  if (key && (key.length < 10 || /\s/.test(key))) { msg.textContent = 'সঠিক API key দিন।'; return; }
+  const provider = document.getElementById('ai_key_provider').value;
+  const baseUrl = document.getElementById('ai_key_base').value.trim();
+  if (provider === 'custom' && baseUrl && !/^https:\/\//i.test(baseUrl)) {
+    msg.textContent = 'Base URL https:// দিয়ে শুরু হতে হবে।'; return;
+  }
   msg.textContent = 'সেভ হচ্ছে...';
-  try {
-    const r = await fetch('/api/ai/admin/key', { method: 'POST',
-      headers: Object.assign({ 'content-type': 'application/json' }, await aiAuthHeaders()),
-      body: JSON.stringify({ key }) });
-    const j = await r.json().catch(() => ({}));
-    input.value = '';
-    if (!r.ok) { msg.textContent = j.message || ('Error: ' + (j.error || r.status)); return; }
-    msg.textContent = 'Key সেভ হয়েছে ✓';
-    aiKeyStatus();
-    await saveAiSettings();
-    if (document.getElementById('ai_provider').value === 'gemini') {
-      msg.textContent = 'Key সেভ হয়েছে ✓ — এখন auto model test হচ্ছে...';
-      await runAiTest();
-    }
-  } catch (e) { input.value = ''; msg.textContent = 'Key সেভ করা যায়নি, আবার চেষ্টা করুন।'; }
+  const body = { action: AI_EDIT_ID ? 'update' : 'add', id: AI_EDIT_ID || undefined,
+    label: document.getElementById('ai_key_label').value.trim(),
+    provider, model: document.getElementById('ai_key_model').value.trim(),
+    baseUrl: provider === 'custom' ? baseUrl : '', key: key || undefined };
+  const { ok, j } = await aiKeysCall(body);
+  if (!ok) { msg.textContent = 'Error: ' + (j.message || j.error || 'সেভ হয়নি'); return; }
+  const savedId = j.entry && j.entry.id;
+  aiKeyFormReset();
+  msg.textContent = 'Key সেভ হয়েছে ✓ — এখন auto test হচ্ছে...';
+  await aiKeyStatus();
+  if (savedId) await runAiTest(savedId);
 });
-async function runAiTest(){
+async function runAiTest(id){
   const msg = document.getElementById('ai_test_msg'); msg.className = 'msg'; msg.style.color = '';
-  msg.textContent = 'টেস্ট হচ্ছে... (Gemini হলে সব model একে একে try হবে)';
-  if (!(await saveAiSettings())) { msg.textContent = 'সেটিংস সেভ হয়নি — উপরের error দেখুন।'; return; }
+  msg.textContent = 'টেস্ট হচ্ছে... (Gemini হলে model auto try হবে, quota শেষ হলে পরের key)';
   try {
-    const r = await fetch('/api/ai/admin/test', { method: 'POST', headers: await aiAuthHeaders() });
+    const r = await fetch('/api/ai/admin/test', { method: 'POST',
+      headers: Object.assign({ 'content-type': 'application/json' }, await aiAuthHeaders()),
+      body: JSON.stringify(id ? { id } : {}) });
     const j = await r.json().catch(() => ({}));
     const tried = (Array.isArray(j.tried) && j.tried.length > 1)
-      ? ' (try করা হয়েছে: ' + j.tried.join(', ') + ')' : '';
+      ? ' (try: ' + j.tried.join(' → ') + ')' : '';
     if (r.ok && j.ok) {
       msg.style.color = '#0a7a42';
-      msg.textContent = '✓ Connection ঠিক আছে — model auto-set: ' + j.model + tried;
+      msg.textContent = '✓ Connection ঠিক আছে — ' + (j.label || '') + ' / ' + j.model + tried;
     } else {
       msg.style.color = '#B01030';
-      const hint = j.keyInvalid ? ' — নতুন key বানিয়ে বসান, model বদলে লাভ হবে না'
-        : j.status === 403 ? ' — key restricted হতে পারে (AI Studio-তে key-এর restriction তুলে দিন)'
-        : j.status === 429 ? ' — quota শেষ/rate limit, কিছুক্ষণ পরে চেষ্টা করুন' : '';
+      const hint = j.keyInvalid ? ' — নতুন key বানিয়ে বসান'
+        : j.status === 429 ? ' — quota শেষ, পরের key থাকলে auto switch হবে' : '';
       msg.textContent = '✗ HTTP ' + (j.status || r.status) + ': ' + (j.message || j.error || 'অজানা error') + hint + tried;
     }
   } catch (e) { msg.style.color = '#B01030'; msg.textContent = '✗ টেস্ট করা যায়নি, সংযোগ দেখে আবার চেষ্টা করুন।'; }
-  await loadAi(); // chosen model field-e boshe jabe
+  await aiKeyStatus();
 }
-document.getElementById('ai_test').addEventListener('click', async () => {
-  if (document.getElementById('ai_key').value.trim()) {
-    const msg = document.getElementById('ai_test_msg'); msg.className = 'msg';
-    msg.textContent = 'আগে “Key সেভ করুন” চাপ দিন — save হলেই auto test হবে।'; return;
-  }
-  await runAiTest();
-});
-document.getElementById('ai_key_del').addEventListener('click', async () => {
-  const msg = document.getElementById('ai_key_msg'); msg.className = 'msg';
-  if (!confirm('API key মুছে ফেলবেন? অ্যাসিস্ট্যান্ট তখন সাইটে দেখাবে না।')) return;
-  try {
-    const r = await fetch('/api/ai/admin/key', { method: 'DELETE', headers: await aiAuthHeaders() });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) { msg.textContent = 'Error: ' + (j.error || r.status); return; }
-    msg.textContent = 'Key মুছে ফেলা হয়েছে ✓' + (j.message ? ' ' + j.message : '');
-    aiKeyStatus();
-  } catch (e) { msg.textContent = 'Key মোছা যায়নি, আবার চেষ্টা করুন।'; }
-});
+document.getElementById('ai_test').addEventListener('click', () => runAiTest());
 
 // ---------- REVIEWS (screenshot slideshow) ----------
 let RVS = { on: true, items: [] };
