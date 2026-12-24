@@ -6,12 +6,10 @@
     "directory": "./",
     "binding": "ASSETS",
     "run_worker_first": ["/p/*", "/pi/*", "/sitemap.xml", "/api/*"]
-  }
-  // AI assistant API key storage (deploy-time step, one of):
-  // 1) Create a KV namespace and add binding AI_KV here, e.g.
-  //    "kv_namespaces": [{ "binding": "AI_KV", "id": "<namespace-id>" }]
-  //    then the admin panel can save/replace/remove the key.
-  // 2) Or set Worker secret AI_API_KEY in the Cloudflare dashboard.
+  },
+  // AI assistant API key storage: KV namespace bound as AI_KV so the admin
+  // panel can save/replace/remove the key server-side.
+  "kv_namespaces": [{ "binding": "AI_KV", "id": "695b4e99e7d844dd94ae6ff27f792b40" }]
   // Optional: "vars": { "ADMIN_EMAILS": "owner@example.com" } to restrict
   // which Supabase admin emails may manage the AI key.
 }
