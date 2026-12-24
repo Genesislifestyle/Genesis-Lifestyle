@@ -116,7 +116,7 @@
       '.cshd b{flex:1;min-width:0;font-size:1rem;overflow-wrap:anywhere}.cshd small{display:block;color:#F3D27A;font-weight:400}' +
       '.cshd button{background:none;border:0;color:#fff;font-size:1.15rem;cursor:pointer;padding:.2rem .4rem}' +
       '.csmsgs{flex:1;min-height:0;min-width:0;width:100%;max-width:100%;overflow-y:auto;overflow-x:hidden;padding:.9rem;display:flex;flex-direction:column;gap:.55rem;background:#F7F4EE}' +
-      '.csmsgs>*{min-width:0;max-width:100%;flex-shrink:0}' +
+      '.csmsgs>*{min-width:0;max-width:100%;flex:0 0 auto}' +
       '.csm{max-width:85%;min-width:0;padding:.6rem .8rem;border-radius:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}' +
       '.csm a{overflow-wrap:anywhere;word-break:break-all}' +
       '.csm.bot{background:#fff;border:1px solid #E7DFCE;border-bottom-left-radius:4px;align-self:flex-start}' +
@@ -127,19 +127,19 @@
       '@keyframes csbounce{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}' +
       '.cschips{flex-shrink:0;display:flex;gap:.45rem;flex-wrap:wrap;min-width:0;max-width:100%;overflow:hidden;padding:.55rem .9rem;background:#F7F4EE}' +
       '.cschips button{border:1px solid #D9B65A;background:#fff;border-radius:99px;padding:.4rem .8rem;cursor:pointer;font-size:.85rem;max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere}' +
-      '.cscards{display:flex;gap:.6rem;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;padding:.2rem .1rem .5rem;align-self:stretch;scrollbar-width:thin;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}' +
-      '.cscard{flex:0 0 148px;min-width:0;background:#fff;border:1px solid #E7DFCE;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}' +
-      '.cscard img{width:100%;height:110px;object-fit:cover;display:block;background:#eee}' +
-      '.cscard .bd{padding:.55rem;display:flex;flex-direction:column;gap:.25rem;flex:1;min-width:0}' +
-      '.cscard .nm{font-weight:600;font-size:.86rem;line-height:1.3;overflow-wrap:anywhere}' +
-      '.cscard .pr{font-weight:700}.cscard .pr s{color:#888;font-weight:400;font-size:.82rem;margin-left:.3rem}' +
-      '.cscard .sz{color:#666;font-size:.78rem;overflow-wrap:anywhere}' +
-      '.cscard .row{display:flex;gap:.4rem;margin-top:auto;padding-top:.4rem}' +
+      '.cscards{display:flex;flex:0 0 auto;align-items:stretch;gap:.6rem;width:100%;max-width:100%;min-width:0;height:252px;min-height:252px;overflow-x:auto;overflow-y:hidden;padding:.2rem .1rem .5rem;align-self:stretch;scrollbar-width:thin;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}' +
+      '.cscard{flex:0 0 160px;width:160px;height:238px;min-height:238px;background:#fff;border:1px solid #E7DFCE;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}' +
+      '.cscard img{flex:0 0 auto;width:100%;height:118px;min-height:118px;aspect-ratio:4/3;object-fit:cover;display:block;background:#eee;cursor:pointer}' +
+      '.cscard .csbd{padding:.55rem;display:flex;flex-direction:column;gap:.25rem;flex:1 1 auto;min-height:0;min-width:0}' +
+      '.cscard .csnm{font-weight:600;font-size:.86rem;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
+      '.cscard .cspr{font-weight:700;font-size:.95rem;margin:0}.cscard .cspr s{color:#888;font-weight:400;font-size:.82rem;margin-left:.3rem}' +
+      '.cscard .cssz{color:#666;font-size:.78rem;overflow-wrap:anywhere;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.cscard .csrow{display:flex;gap:.4rem;margin-top:auto;padding-top:.4rem}' +
       '.cscard button{flex:1;border-radius:8px;padding:.45rem .2rem;border:1px solid #111;cursor:pointer;font-size:.8rem;font-weight:600;background:#fff}' +
       '.cscard button.ord{background:#111;color:#F3D27A}' +
       '.csord{background:#fff;border:1px solid #D9B65A;border-radius:12px;padding:.8rem;align-self:stretch;width:100%;max-width:100%;min-width:0;overflow-wrap:anywhere}' +
       '.csord p{display:flex;justify-content:space-between;gap:1rem;margin:.3rem 0;min-width:0}.csord p span,.csord p b{min-width:0;overflow-wrap:anywhere}' +
-      '.csord .row{display:flex;gap:.5rem;margin-top:.7rem}' +
+      '.csord .csrow{display:flex;gap:.5rem;margin-top:.7rem}' +
       '.csord button{flex:1;border-radius:10px;padding:.65rem;border:1px solid #111;cursor:pointer;font-weight:600}' +
       '.csord .ok{background:#111;color:#F3D27A}.csord .no{background:#fff}' +
       '.csfoot{flex-shrink:0;display:flex;gap:.5rem;padding:.7rem;border-top:1px solid #eee;background:#fff;min-width:0;max-width:100%}' +
@@ -259,12 +259,12 @@
         card.className = 'cscard';
         card.innerHTML =
           '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" loading="lazy">' +
-          '<div class="bd"><div class="nm">' + esc(p.name) + '</div>' +
-          '<div class="pr">' + money(p.price) +
+          '<div class="csbd"><div class="csnm">' + esc(p.name) + '</div>' +
+          '<div class="cspr">' + money(p.price) +
           (p.oldPrice ? '<s>' + money(p.oldPrice) + '</s>' : '') + '</div>' +
-          (p.sizes && p.sizes.length ? '<div class="sz">Size: ' + esc(p.sizes.join(', ')) + '</div>' : '') +
-          (p.colors && p.colors.length ? '<div class="sz">' + esc(p.colors.join(', ')) + '</div>' : '') +
-          '<div class="row"><button type="button" class="view">দেখুন</button>' +
+          (p.sizes && p.sizes.length ? '<div class="cssz">Size: ' + esc(p.sizes.join(', ')) + '</div>' : '') +
+          (p.colors && p.colors.length ? '<div class="cssz">' + esc(p.colors.join(', ')) + '</div>' : '') +
+          '<div class="csrow"><button type="button" class="view">দেখুন</button>' +
           '<button type="button" class="ord">অর্ডার করুন</button></div></div>';
         card.querySelector('.view').addEventListener('click', function () {
           location.hash = p.url || ('#/product/' + p.id);
@@ -278,7 +278,10 @@
         row.appendChild(card);
       });
       box.appendChild(row);
-      if (!noScroll) box.scrollTop = box.scrollHeight;
+      if (!noScroll) {
+        box.scrollTop = box.scrollHeight;
+        if (window.requestAnimationFrame) requestAnimationFrame(function () { box.scrollTop = box.scrollHeight; });
+      }
     }
     function showSuggestions() {
       var payload = interestsPayload();
@@ -380,7 +383,7 @@
             '<p><b>সর্বমোট (ক্যাশ অন ডেলিভারি)</b><b>' + money(s.total) + '</b></p>' +
             '<p style="display:block">' + esc(s.customer.name) + ' · ' + esc(s.customer.phone) + '<br>' +
             esc(s.customer.address) + ', ' + esc(s.customer.upazila) + ', ' + esc(s.customer.district) + '</p>' +
-            '<div class="row"><button type="button" class="ok">✓ অর্ডার নিশ্চিত করুন</button>' +
+            '<div class="csrow"><button type="button" class="ok">✓ অর্ডার নিশ্চিত করুন</button>' +
             '<button type="button" class="no">বাতিল</button></div>';
           box.scrollTop = box.scrollHeight;
           card.querySelector('.no').addEventListener('click', function () {
