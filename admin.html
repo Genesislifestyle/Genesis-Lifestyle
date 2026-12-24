@@ -1266,7 +1266,7 @@ document.getElementById('st_save').addEventListener('click', async () => {
   ST = value; msg.textContent = 'সেভ হয়েছে ✓ (সাইটে রিফ্রেশ দিলে দেখা যাবে)';
 });
 
-// ---------- AI ASSISTANT (config in site_settings key 'ai'; API key server-side only) ----------
+// ---------- AI ASSISTANT (config in Cloudflare KV via worker; API key server-side only) ----------
 const AI_DEF = { on:false, provider:'gemini', model:'', baseUrl:'', name:'Genesis Assistant',
   greeting:'আসসালামু আলাইকুম! আমি Genesis Lifestyle-এর সহকারী। পণ্য, দাম, সাইজ বা অর্ডার নিয়ে জিজ্ঞেস করুন।', maxTokens:512 };
 const AI_MODEL_PH = { gemini:'gemini-2.5-flash', grok:'grok-3-mini', custom:'gpt-4o-mini' };
@@ -1284,8 +1284,16 @@ async function aiAuthHeaders(){
   return data.session ? { authorization: 'Bearer ' + data.session.access_token } : {};
 }
 async function loadAi(){
-  const { data, error } = await sb.from('site_settings').select('value').eq('key', 'ai').maybeSingle();
-  const v = (!error && data && data.value && typeof data.value === 'object') ? data.value : {};
+  let v = null;
+  try {
+    const r = await fetch('/api/ai/admin/config', { headers: await aiAuthHeaders() });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.config && typeof j.config === 'object') v = j.config;
+  } catch (e) { /* fall through to Supabase read */ }
+  if (!v) {
+    const { data, error } = await sb.from('site_settings').select('value').eq('key', 'ai').maybeSingle();
+    v = (!error && data && data.value && typeof data.value === 'object') ? data.value : {};
+  }
   const cfg = Object.assign({}, AI_DEF, v);
   document.getElementById('ai_on').checked = cfg.on === true;
   document.getElementById('ai_provider').value = ['gemini','grok','custom'].includes(cfg.provider) ? cfg.provider : 'gemini';
@@ -1330,8 +1338,20 @@ async function saveAiSettings(){
     greeting: document.getElementById('ai_greeting').value.trim() || AI_DEF.greeting,
     maxTokens: Math.max(128, Math.min(1024, tokens || 512))
   };
-  const { error } = await sb.from('site_settings').upsert({ key: 'ai', value, updated_at: new Date().toISOString() });
-  if (error) { msg.textContent = 'Error: ' + error.message; return false; }
+  msg.textContent = 'সেভ হচ্ছে...';
+  try {
+    const r = await fetch('/api/ai/admin/config', { method: 'POST',
+      headers: Object.assign({ 'content-type': 'application/json' }, await aiAuthHeaders()),
+      body: JSON.stringify({ config: value }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) {
+      msg.textContent = 'Error: ' + (j.message || j.error || ('HTTP ' + r.status)) +
+        ' — আবার লগইন করে চেষ্টা করুন।';
+      return false;
+    }
+  } catch (e) { msg.textContent = 'Error: সেভ করা যায়নি, সংযোগ দেখে আবার চেষ্টা করুন।'; return false; }
+  // best-effort mirror to Supabase (worker KV config is the source of truth)
+  try { await sb.from('site_settings').upsert({ key: 'ai', value, updated_at: new Date().toISOString() }); } catch (e) {}
   msg.textContent = 'সেভ হয়েছে ✓ (সাইটে রিফ্রেশ দিলে দেখা যাবে)';
   aiSyncUI();
   return true;

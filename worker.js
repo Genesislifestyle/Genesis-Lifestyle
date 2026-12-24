@@ -93,11 +93,13 @@ async function productImage(id, i) {
 }
 
 /* ===== AI customer-support assistant =====
-   Public config (on/off, provider, model, name, greeting) lives in Supabase
-   site_settings key 'ai' — no secret in it. The API KEY is server-side only:
-   Cloudflare KV binding AI_KV (key 'ai_api_key', set from the admin panel after
-   Supabase-JWT verification) or Worker secret AI_API_KEY. It is never stored in
-   site_settings and never sent to the browser. */
+   Public config (on/off, provider, model, name, greeting) lives in Cloudflare
+   KV (key 'ai_config', written via the admin endpoint after Supabase-JWT
+   verification) so saving never depends on Supabase RLS for a new
+   site_settings key; Supabase site_settings key 'ai' is only a read fallback
+   for configs saved before this change. The API KEY is server-side only:
+   Cloudflare KV binding AI_KV (key 'ai_api_key') or Worker secret AI_API_KEY.
+   It is never stored in site_settings and never sent to the browser. */
 const AI_DEF = { on: false, provider: 'gemini', model: '', baseUrl: '', name: 'Genesis Assistant',
   greeting: 'আসসালামু আলাইকুম! আমি Genesis Lifestyle-এর সহকারী। পণ্য, দাম, সাইজ বা অর্ডার নিয়ে জিজ্ঞেস করুন।', maxTokens: 512 };
 const AI_MODELS = { gemini: 'gemini-2.5-flash', grok: 'grok-3-mini', custom: 'gpt-4o-mini' };
@@ -119,7 +121,7 @@ function cleanAiCfg(v) {
   if (!v || typeof v !== 'object') return c;
   c.on = v.on === true;
   if (['gemini', 'grok', 'custom'].includes(v.provider)) c.provider = v.provider;
-  c.model = aStr(v.model, 80).replace(/[^\w.\/-]/g, '');
+  c.model = aStr(v.model, 80).replace(/[^\w.\/-]/g, '').replace(/^models\//i, '');
   c.baseUrl = aStr(v.baseUrl, 200);
   c.name = aStr(v.name, 60) || c.name;
   c.greeting = aStr(v.greeting, 300) || c.greeting;
@@ -142,10 +144,18 @@ function cleanSiteCfg(v) {
     s.contact.address = aStr(v.contact.address, 200) || s.contact.address; }
   return s;
 }
-async function aiSettings() {
-  const rows = await sb('site_settings?key=in.(site,ai,combo)&select=key,value');
+async function aiSettings(env) {
+  let rows = [];
+  try { rows = await sb('site_settings?key=in.(site,ai,combo)&select=key,value'); } catch (e) { rows = []; }
   const get = k => { const r = rows.find(x => x.key === k); return r ? r.value : null; };
-  return { site: cleanSiteCfg(get('site')), ai: cleanAiCfg(get('ai')), combo: get('combo') || {} };
+  let ai = cleanAiCfg(get('ai')), aiSource = get('ai') ? 'supabase' : 'default';
+  if (env && env.AI_KV) {
+    try {
+      const raw = await env.AI_KV.get('ai_config');
+      if (raw) { ai = cleanAiCfg(JSON.parse(raw)); aiSource = 'kv'; }
+    } catch (e) { /* corrupt/unavailable KV config: fall back to Supabase/default */ }
+  }
+  return { site: cleanSiteCfg(get('site')), ai, aiSource, combo: get('combo') || {} };
 }
 async function aiKey(env) {
   if (env.AI_KV) { try { const k = await env.AI_KV.get('ai_api_key'); if (k) return k; } catch (e) {} }
@@ -261,7 +271,8 @@ async function callProvider(cfg, key, system, messages) {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-          generationConfig: { maxOutputTokens: cfg.maxTokens, temperature: 0.4 }
+          generationConfig: Object.assign({ maxOutputTokens: cfg.maxTokens, temperature: 0.4 },
+            /flash/i.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {})
         }) });
       if (!r.ok) throw new Error('provider_' + r.status);
       const j = await r.json();
@@ -348,7 +359,7 @@ async function handleAi(req, env, u) {
 
   if (path === '/api/ai/config' && req.method === 'GET') {
     try {
-      const { ai } = await aiSettings();
+      const { ai } = await aiSettings(env);
       const key = ai.on ? await aiKey(env) : '';
       return jres({ on: ai.on, ready: !!(ai.on && key), name: ai.name, greeting: ai.greeting });
     } catch (e) { return jres({ on: false, ready: false }); }
@@ -358,6 +369,20 @@ async function handleAi(req, env, u) {
     if (!rateOk(req, 'aiadmin', 30, 600000)) return jres({ error: 'rate_limited' }, 429);
     const user = await verifyAdmin(req, env);
     if (!user) return jres({ error: 'unauthorized' }, 401);
+    if (path === '/api/ai/admin/config' && req.method === 'GET') {
+      const { ai, aiSource } = await aiSettings(env);
+      return jres({ ok: true, config: ai, source: aiSource, kvBound: !!env.AI_KV });
+    }
+    if (path === '/api/ai/admin/config' && req.method === 'POST') {
+      if (!env.AI_KV) return jres({ error: 'kv_not_bound',
+        message: 'Cloudflare KV binding AI_KV এখনো যোগ করা হয়নি — AI সেটিংস সেভ করা যাচ্ছে না।' }, 501);
+      let body; try { body = await readJson(req, 4000); } catch (e) { return jres({ error: 'bad_json' }, 400); }
+      const cfg = cleanAiCfg(body && body.config ? body.config : body);
+      if (cfg.provider === 'custom' && cfg.baseUrl && !safeBaseUrl(cfg))
+        return jres({ error: 'bad_base_url', message: 'Base URL সঠিক https:// ঠিকানা হতে হবে।' }, 400);
+      await env.AI_KV.put('ai_config', JSON.stringify(cfg));
+      return jres({ ok: true, config: cfg, source: 'kv' });
+    }
     if (path === '/api/ai/admin/status' && req.method === 'GET') {
       const kvKey = env.AI_KV ? await env.AI_KV.get('ai_api_key').catch(() => null) : null;
       return jres({ kvBound: !!env.AI_KV, keySet: !!(kvKey || env.AI_API_KEY),
@@ -388,7 +413,7 @@ async function handleAi(req, env, u) {
       .map(m => ({ role: m.role, content: m.content.slice(0, 1000) })).filter(m => m.content.trim());
     if (!clean.length || clean[clean.length - 1].role !== 'user') return jres({ error: 'bad_messages' }, 400);
     try {
-      const { site, ai, combo } = await aiSettings();
+      const { site, ai, combo } = await aiSettings(env);
       if (!ai.on) return jres({ error: 'assistant_off' }, 403);
       const key = await aiKey(env);
       if (!key) return jres({ error: 'no_key' }, 503);
@@ -402,7 +427,7 @@ async function handleAi(req, env, u) {
     if (!rateOk(req, 'aiorder', 10, 600000)) return jres({ error: 'rate_limited' }, 429);
     let body; try { body = await readJson(req, 10000); } catch (e) { return jres({ error: 'bad_json' }, 400); }
     try {
-      const { site, ai, combo } = await aiSettings();
+      const { site, ai, combo } = await aiSettings(env);
       if (!ai.on) return jres({ error: 'assistant_off' }, 403);
       const products = await sb('products?select=id,name,category,price,colors,stock,active&limit=200');
       const summary = computeOrder(body, products, site, combo);
