@@ -293,10 +293,10 @@ async function recordAiError(env, cfg, e) {
       status: e.status || 0, message: scrubSecret(e.providerMessage || e.message) }));
   } catch (err) { /* diagnostics are best effort */ }
 }
-async function callProvider(cfg, key, system, messages) {
+async function callProvider(cfg, key, system, messages, opts) {
   const model = cfg.model || AI_MODELS[cfg.provider];
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 25000);
+  const timer = setTimeout(() => ctl.abort(), (opts && opts.timeoutMs) || 25000);
   try {
     if (cfg.provider === 'gemini') {
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' +
@@ -333,6 +333,124 @@ async function callProvider(cfg, key, system, messages) {
     if (!text || !String(text).trim()) throw emptyProviderError(cfg, model);
     return String(text).trim();
   } finally { clearTimeout(timer); }
+}
+
+/* ===== Gemini auto-model selection =====
+   After a key is saved / on Test connection, try Gemini models in preference
+   order and persist whichever works into KV ai_config. An invalid key stops
+   immediately — trying more models cannot fix a bad key. */
+const GEMINI_PREFERRED = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash',
+  'gemini-2.0-flash-lite', 'gemini-1.5-flash'];
+const GEMINI_EXCLUDE = /(embedding|embed|imagen|-image|image-|audio|tts|live|video|veo|aqa|^gemma)/i;
+const GEMINI_MAX_TRIES = 6;
+
+function geminiModelRank(name) {
+  const i = GEMINI_PREFERRED.indexOf(name);
+  if (i >= 0) return i;
+  if (/flash/.test(name)) return 100;
+  if (/pro/.test(name)) return 200;
+  return 300;
+}
+function sortGeminiModels(names) {
+  const ver = n => { const m = n.match(/gemini-(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; };
+  const unstable = n => /(preview|exp|experimental)/.test(n) ? 1 : 0;
+  return names.slice().sort((a, b) =>
+    geminiModelRank(a) - geminiModelRank(b) ||
+    ver(b) - ver(a) ||
+    unstable(a) - unstable(b) ||
+    a.length - b.length ||
+    a.localeCompare(b));
+}
+function filterGeminiModels(models) {
+  const names = [];
+  for (const m of (Array.isArray(models) ? models : [])) {
+    const methods = m && Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+    if (!methods.includes('generateContent')) continue;
+    const name = String((m && m.name) || '').replace(/^models\//i, '').toLowerCase().trim();
+    if (!name || GEMINI_EXCLUDE.test(name) || names.includes(name)) continue;
+    names.push(name);
+  }
+  return sortGeminiModels(names);
+}
+function isKeyInvalidError(e) {
+  if (!e || !e.isProviderError) return false;
+  if (e.status === 401 || e.status === 403) return true;
+  return e.status === 400 && /api[ _-]?key|key (is )?(not )?valid|invalid.*key/i.test(e.providerMessage || '');
+}
+function isModelError(e) {
+  if (!e || !e.isProviderError) return false;
+  if (e.status === 404) return true;
+  return /not found|not supported|unsupported|unknown model|model.*(invalid|not|does not exist)/i
+    .test(e.providerMessage || '');
+}
+async function listGeminiModels(key) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000',
+      { headers: { 'x-goog-api-key': key }, signal: ctl.signal });
+    if (!r.ok) throw await providerError(r, { provider: 'gemini' }, '', key);
+    const j = await r.json();
+    return filterGeminiModels(j && j.models);
+  } finally { clearTimeout(timer); }
+}
+async function persistAiModel(env, ai, model) {
+  const cfg = cleanAiCfg(Object.assign({}, ai, { model }));
+  if (env && env.AI_KV) {
+    try { await env.AI_KV.put('ai_config', JSON.stringify(cfg)); } catch (e) { /* best effort */ }
+  }
+  return cfg;
+}
+function tryGeminiModel(ai, key, model) {
+  return callProvider(Object.assign({}, ai, { model, maxTokens: 64 }), key,
+    'Reply with OK only.', [{ role: 'user', content: 'Reply with OK' }], { timeoutMs: 12000 });
+}
+/* Returns { ok, model, tried, reply } or { ok:false, keyInvalid, status, message, tried } */
+async function autoSelectGeminiModel(env, ai, key) {
+  const tried = [];
+  const first = ai.model || AI_MODELS.gemini;
+  let lastErr = null;
+  const attempt = async model => {
+    tried.push(model);
+    return tryGeminiModel(ai, key, model);
+  };
+  try {
+    const reply = await attempt(first);
+    await persistAiModel(env, ai, first);
+    return { ok: true, model: first, tried, reply, auto: !ai.model };
+  } catch (e) {
+    lastErr = e;
+    if (isKeyInvalidError(e)) return { ok: false, keyInvalid: true, tried,
+      status: e.status || 0, message: scrubSecret(e.providerMessage || e.message, key), error: e };
+    // Configured model + non-model error (quota/5xx/empty): don't churn models.
+    if (ai.model && !isModelError(e)) return { ok: false, keyInvalid: false, tried,
+      status: e.status || 0, message: scrubSecret(e.providerMessage || e.message, key), error: e };
+  }
+  let candidates;
+  try { candidates = await listGeminiModels(key); }
+  catch (e) {
+    if (isKeyInvalidError(e)) return { ok: false, keyInvalid: true, tried,
+      status: e.status || 0, message: scrubSecret(e.providerMessage || e.message, key), error: e };
+    candidates = GEMINI_PREFERRED.slice(); // discovery failed: fall back to known list
+  }
+  for (const model of candidates) {
+    if (tried.length >= GEMINI_MAX_TRIES) break;
+    if (tried.includes(model)) continue;
+    try {
+      const reply = await attempt(model);
+      await persistAiModel(env, ai, model);
+      return { ok: true, model, tried, reply, auto: true };
+    } catch (e) {
+      lastErr = e;
+      if (isKeyInvalidError(e)) return { ok: false, keyInvalid: true, tried,
+        status: e.status || 0, message: scrubSecret(e.providerMessage || e.message, key), error: e };
+      // model/quota/empty errors: keep trying the next candidate (capped)
+    }
+  }
+  return { ok: false, keyInvalid: false, tried,
+    status: (lastErr && lastErr.status) || 0,
+    message: scrubSecret((lastErr && (lastErr.providerMessage || lastErr.message)) || 'No Gemini model worked', key),
+    error: lastErr };
 }
 
 function computeOrder(body, products, site, combo) {
@@ -438,13 +556,25 @@ async function handleAi(req, env, u) {
       const model = ai.model || AI_MODELS[ai.provider];
       if (!key) return jres({ ok: false, provider: ai.provider, model, status: 0,
         message: 'কোনো API key সেট করা নেই। আগে key সেভ করুন।' }, 503);
+      if (ai.provider === 'gemini') {
+        const res = await autoSelectGeminiModel(env, ai, key);
+        if (res.ok) return jres({ ok: true, provider: ai.provider, model: res.model,
+          auto: !!res.auto, tried: res.tried, reply: String(res.reply || '').slice(0, 100) });
+        if (res.error) await recordAiError(env, ai, res.error);
+        return jres({ ok: false, provider: ai.provider, model, tried: res.tried,
+          keyInvalid: !!res.keyInvalid, status: res.status || 0,
+          message: res.keyInvalid
+            ? 'API key valid না — Google বলছে: ' + res.message +
+              '। Model auto-try দিয়ে key ঠিক হবে না; AI Studio থেকে নতুন key বানিয়ে বসান।'
+            : res.message }, 502);
+      }
       try {
         const reply = await callProvider(Object.assign({}, ai, { maxTokens: 64 }), key,
           'Reply with OK only.', [{ role: 'user', content: 'Reply with OK' }]);
-        return jres({ ok: true, provider: ai.provider, model, reply: reply.slice(0, 100) });
+        return jres({ ok: true, provider: ai.provider, model, tried: [model], reply: reply.slice(0, 100) });
       } catch (e) {
         await recordAiError(env, ai, e);
-        return jres({ ok: false, provider: ai.provider, model,
+        return jres({ ok: false, provider: ai.provider, model, tried: [model],
           status: e.status || 0, message: scrubSecret(e.providerMessage || e.message, key) }, 502);
       }
     }
@@ -480,8 +610,23 @@ async function handleAi(req, env, u) {
       const key = await aiKey(env);
       if (!key) return jres({ error: 'no_key' }, 503);
       const products = await sb('products?select=id,name,category,price,old_price,colors,stock,description,active,is_new&limit=200');
-      const reply = await callProvider(ai, key, systemPrompt(ai, buildContext(products, site, combo)), clean);
-      return jres({ reply });
+      const system = systemPrompt(ai, buildContext(products, site, combo));
+      try {
+        const reply = await callProvider(ai, key, system, clean);
+        return jres({ reply });
+      } catch (e) {
+        // One fallback only: configured Gemini model gone -> next preferred model, persisted.
+        if (ai.provider !== 'gemini' || !isModelError(e) || isKeyInvalidError(e)) throw e;
+        let candidates;
+        try { candidates = await listGeminiModels(key); }
+        catch (le) { if (isKeyInvalidError(le)) throw le; candidates = GEMINI_PREFERRED.slice(); }
+        const current = ai.model || AI_MODELS.gemini;
+        const next = candidates.find(m => m !== current);
+        if (!next) throw e;
+        const reply = await callProvider(Object.assign({}, ai, { model: next }), key, system, clean);
+        await persistAiModel(env, ai, next);
+        return jres({ reply });
+      }
     } catch (e) {
       if (aiCfg) await recordAiError(env, aiCfg, e);
       return jres({ error: 'provider_error' }, 502);
@@ -510,4 +655,4 @@ async function handleAi(req, env, u) {
 
   return jres({ error: 'not_found' }, 404);
 }
-export const _aiTest = { cleanAiCfg, cleanSiteCfg, buildContext, systemPrompt, computeOrder, safeBaseUrl, handleAi, callProvider, scrubSecret };
+export const _aiTest = { cleanAiCfg, cleanSiteCfg, buildContext, systemPrompt, computeOrder, safeBaseUrl, handleAi, callProvider, scrubSecret, filterGeminiModels, sortGeminiModels, isKeyInvalidError, isModelError, autoSelectGeminiModel, GEMINI_PREFERRED };

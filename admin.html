@@ -526,7 +526,7 @@
               <option value="grok">Grok (xAI)</option>
               <option value="custom">OpenAI-compatible (অন্য API)</option>
             </select></div>
-          <div><label>Model (খালি রাখলে ডিফল্ট)</label><input id="ai_model" placeholder="gemini-2.5-flash"></div>
+          <div><label>Model (খালি = auto, Gemini নিজে খুঁজে নেবে)</label><input id="ai_model" placeholder="খালি = auto"></div>
         </div>
         <div id="ai_base_row" class="hidden">
           <label>API Base URL (শুধু OpenAI-compatible-এর জন্য)</label>
@@ -1274,7 +1274,7 @@ document.getElementById('st_save').addEventListener('click', async () => {
 // ---------- AI ASSISTANT (config in Cloudflare KV via worker; API key server-side only) ----------
 const AI_DEF = { on:false, provider:'gemini', model:'', baseUrl:'', name:'Genesis Assistant',
   greeting:'আসসালামু আলাইকুম! আমি Genesis Lifestyle-এর সহকারী। পণ্য, দাম, সাইজ বা অর্ডার নিয়ে জিজ্ঞেস করুন।', maxTokens:512 };
-const AI_MODEL_PH = { gemini:'gemini-2.5-flash', grok:'grok-3-mini', custom:'gpt-4o-mini' };
+const AI_MODEL_PH = { gemini:'খালি = auto (সব Gemini model try করে যেটা চলবে সেটাই বসবে)', grok:'grok-3-mini', custom:'gpt-4o-mini' };
 let AI_KEY_SET = false;
 function aiSyncUI(){
   const p = document.getElementById('ai_provider').value;
@@ -1391,31 +1391,40 @@ document.getElementById('ai_key_save').addEventListener('click', async () => {
     msg.textContent = 'Key সেভ হয়েছে ✓';
     aiKeyStatus();
     await saveAiSettings();
+    if (document.getElementById('ai_provider').value === 'gemini') {
+      msg.textContent = 'Key সেভ হয়েছে ✓ — এখন auto model test হচ্ছে...';
+      await runAiTest();
+    }
   } catch (e) { input.value = ''; msg.textContent = 'Key সেভ করা যায়নি, আবার চেষ্টা করুন।'; }
 });
-document.getElementById('ai_test').addEventListener('click', async () => {
+async function runAiTest(){
   const msg = document.getElementById('ai_test_msg'); msg.className = 'msg'; msg.style.color = '';
-  if (document.getElementById('ai_key').value.trim()) {
-    msg.textContent = 'আগে “Key সেভ করুন” চাপ দিন, তারপর Test করুন।'; return;
-  }
-  msg.textContent = 'টেস্ট হচ্ছে...';
+  msg.textContent = 'টেস্ট হচ্ছে... (Gemini হলে সব model একে একে try হবে)';
   if (!(await saveAiSettings())) { msg.textContent = 'সেটিংস সেভ হয়নি — উপরের error দেখুন।'; return; }
   try {
     const r = await fetch('/api/ai/admin/test', { method: 'POST', headers: await aiAuthHeaders() });
     const j = await r.json().catch(() => ({}));
+    const tried = (Array.isArray(j.tried) && j.tried.length > 1)
+      ? ' (try করা হয়েছে: ' + j.tried.join(', ') + ')' : '';
     if (r.ok && j.ok) {
       msg.style.color = '#0a7a42';
-      msg.textContent = '✓ Connection ঠিক আছে (' + j.provider + ' / ' + j.model + ')';
+      msg.textContent = '✓ Connection ঠিক আছে — model auto-set: ' + j.model + tried;
     } else {
       msg.style.color = '#B01030';
-      const hint = j.status === 400 ? ' — key বা model নাম ভুল হতে পারে (model খালি রাখলে default চলবে)'
+      const hint = j.keyInvalid ? ' — নতুন key বানিয়ে বসান, model বদলে লাভ হবে না'
         : j.status === 403 ? ' — key restricted হতে পারে (AI Studio-তে key-এর restriction তুলে দিন)'
-        : j.status === 404 ? ' — model নাম ভুল, model খালি রেখে আবার সেভ করুন'
         : j.status === 429 ? ' — quota শেষ/rate limit, কিছুক্ষণ পরে চেষ্টা করুন' : '';
-      msg.textContent = '✗ HTTP ' + (j.status || r.status) + ': ' + (j.message || j.error || 'অজানা error') + hint;
+      msg.textContent = '✗ HTTP ' + (j.status || r.status) + ': ' + (j.message || j.error || 'অজানা error') + hint + tried;
     }
   } catch (e) { msg.style.color = '#B01030'; msg.textContent = '✗ টেস্ট করা যায়নি, সংযোগ দেখে আবার চেষ্টা করুন।'; }
-  aiKeyStatus();
+  await loadAi(); // chosen model field-e boshe jabe
+}
+document.getElementById('ai_test').addEventListener('click', async () => {
+  if (document.getElementById('ai_key').value.trim()) {
+    const msg = document.getElementById('ai_test_msg'); msg.className = 'msg';
+    msg.textContent = 'আগে “Key সেভ করুন” চাপ দিন — save হলেই auto test হবে।'; return;
+  }
+  await runAiTest();
 });
 document.getElementById('ai_key_del').addEventListener('click', async () => {
   const msg = document.getElementById('ai_key_msg'); msg.className = 'msg';
