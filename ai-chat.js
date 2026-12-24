@@ -133,11 +133,11 @@
       '.cschips{flex-shrink:0;display:flex;gap:.45rem;flex-wrap:wrap;min-width:0;max-width:100%;overflow:hidden;padding:.55rem .9rem;background:#F7F4EE}' +
       '.cschips button{border:1px solid #D9B65A;background:#fff;border-radius:99px;padding:.4rem .8rem;cursor:pointer;font-size:.85rem;max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere}' +
       '.cscards{display:flex;flex:0 0 auto;align-items:stretch;gap:.6rem;width:100%;max-width:100%;min-width:0;height:308px;min-height:308px;overflow-x:auto;overflow-y:hidden;padding:.2rem .1rem .5rem;align-self:stretch;scrollbar-width:thin;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}' +
-      '.cscard{flex:0 0 160px;width:160px;height:292px;min-height:292px;background:#fff;border:1px solid #E7DFCE;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}' +
+      '.cscard{flex:0 0 160px;width:160px;height:292px;min-height:292px;background:#fff;color:#111;border:1px solid #E7DFCE;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}' +
       '.cscard img{flex:0 0 auto;width:100%;height:118px;min-height:118px;aspect-ratio:4/3;object-fit:cover;display:block;background:#eee;cursor:pointer}' +
       '.cscard .csbd{padding:.5rem .55rem;display:flex;flex-direction:column;gap:.25rem;flex:1 1 auto;min-height:0;min-width:0}.cscard .csbd>*{flex:0 0 auto}' +
-      '.cscard .csnm{font-weight:600;font-size:.86rem;line-height:19px;height:38px;min-height:38px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
-      '.cscard .cspr{font-weight:700;font-size:.95rem;line-height:20px;height:20px;margin:0}.cscard .cspr s{color:#888;font-weight:400;font-size:.82rem;margin-left:.3rem}' +
+      '.cscard .csnm{color:#111;font-weight:600;font-size:.86rem;line-height:19px;height:38px;min-height:38px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
+      '.cscard .cspr{color:#111;font-weight:700;font-size:.95rem;line-height:20px;height:20px;margin:0}.cscard .cspr s{color:#888;font-weight:400;font-size:.82rem;margin-left:.3rem}' +
       '.cscard .cssz{color:#666;font-size:.78rem;line-height:17px;height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
       '.cscard .csrow{display:flex;gap:.4rem;margin-top:auto;padding-top:.35rem;height:40px}' +
       '.cscard button{flex:1;height:34px;border-radius:8px;padding:.45rem .2rem;border:1px solid #111;cursor:pointer;font-size:.8rem;font-weight:600;background:#fff}' +
