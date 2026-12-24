@@ -117,3 +117,163 @@ document.querySelectorAll('.wl').forEach(a=>a.href=wa('Hello Genesis Lifestyle')
 addEventListener('hashchange',()=>route());save();route();annRender();loadAnn();loadRv();loadCombo();loadSite();loadSdk();
 (function(){const s=document.createElement('style');s.textContent='.wa{padding:0!important;width:56px;height:56px;display:grid;place-items:center;font-size:0!important;background:#25D366!important;border-radius:50%!important}.wa::after{content:none!important}.wa svg{width:30px;height:30px;display:block;color:#fff}@media(max-width:720px){.wa{width:52px;height:52px}}';document.head.appendChild(s);const a=document.querySelector('a.wa');if(a){a.innerHTML=IC.wa;a.title='WhatsApp-এ মেসেজ করুন'}})();
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.wa');if(!a)return;let m='Hello Genesis Lifestyle';const q=/^#\/product\/([^?]+)/.exec(location.hash);if(q){const p=P.find(x=>x.id===decodeURIComponent(q[1]));if(p)m='Hello Genesis Lifestyle, I want to ask about '+p.n+' ('+p.id+'). '+location.href}a.href=wa(m);a.target='_blank';a.rel='noopener'},true);
+
+/*search-suggest:start*/
+/* Live search suggestions + smart ("AI") suggestions.
+   Exact matches from live product list P (Supabase-refreshed, catalog fallback).
+   Smart section: visitor's own recent searches + viewed products/categories/dwell
+   from localStorage gl_cs_interests (same store Customer Support uses) and
+   products related to the query matches. Fully client-side, no API cost. */
+(function(){
+'use strict';
+var VAR={'punjabi':'panjabi','panjabee':'panjabi','tshirt':'t-shirt','ti-shirt':'t-shirt','walet':'wallet','jins':'jeans','pent':'pants','sart':'shirt','shart':'shirt','polo-shirt':'polo','sweater':'sweatshirt','hoddie':'hoodie'};
+var POP=['Panjabi','Shirts','Polos','Winter Collection','Pants','T-shirts','Accessories'];
+function sugTokens(q){return normQ(q).map(function(t){return VAR[t]||t})}
+function wordsOf(p){return (p.n+' '+p.c+' '+p.id+' '+colsOf(p).join(' ')).toLowerCase().split(/[^a-z0-9-]+/).filter(Boolean)}
+function inStock(p){if(!p.stock||!Object.keys(p.stock).length)return true;return Object.values(p.stock).reduce(function(a,v){return a+(+v||0)},0)>0}
+function sugScore(p,q){
+  var toks=sugTokens(q);if(!toks.length)return -1;
+  var words=wordsOf(p),id=String(p.id||'').toLowerCase(),idFlat=id.replace(/-/g,''),score=0;
+  for(var i=0;i<toks.length;i++){var t=toks[i],best=0;
+    if(id===t||idFlat===t.replace(/-/g,''))best=30;
+    else if(t.length>=3&&(id.indexOf(t)>-1||idFlat.indexOf(t.replace(/-/g,''))>-1))best=18;
+    for(var j=0;j<words.length;j++){var w=words[j];
+      if(w===t||w===t+'s'||w.replace(/s$/,'')===t)best=Math.max(best,12);
+      else if(t.length>=2&&w.indexOf(t)===0)best=Math.max(best,8);
+      else if(t.length>=3&&w.indexOf(t)>-1)best=Math.max(best,4);
+    }
+    if(!best)return -1;
+    score+=best;
+  }
+  if(String(p.n||'').toLowerCase().indexOf(toks.join(' '))===0)score+=5;
+  if(p.nw)score+=1;
+  return score;
+}
+function sugMatch(q,limit){
+  return P.map(function(p){return{p:p,s:sugScore(p,q)}}).filter(function(x){return x.s>=0})
+    .sort(function(a,b){return (inStock(b.p)-inStock(a.p))||(b.s-a.s)||String(b.p.id).localeCompare(String(a.p.id),undefined,{numeric:true})})
+    .slice(0,limit||8).map(function(x){return x.p});
+}
+function interests(){try{var v=JSON.parse(localStorage.getItem('gl_cs_interests')||'null');if(v&&typeof v==='object')return{searches:Array.isArray(v.searches)?v.searches:[],viewed:v.viewed&&typeof v.viewed==='object'?v.viewed:{},cats:v.cats&&typeof v.cats==='object'?v.cats:{}}}catch(e){}return{searches:[],viewed:{},cats:{}}}
+function smartSuggest(q,exact,limit){
+  /* "AI suggestion": score every product by visitor interest + relatedness to query matches */
+  var it=interests(),seen={},out=[];
+  exact.forEach(function(p){seen[p.id]=1});
+  var catW={},colW={},priceRef=[];
+  Object.keys(it.cats).forEach(function(c){catW[c]=(catW[c]||0)+Math.min(10,(it.cats[c]||0)/30)});
+  Object.keys(it.viewed).forEach(function(id){
+    var v=it.viewed[id]||{},p=P.find(function(x){return x.id===id});
+    if(v.cat)catW[v.cat]=(catW[v.cat]||0)+Math.min(8,(v.secs||0)/20);
+    if(p)colsOf(p).forEach(function(c){colW[c]=(colW[c]||0)+2});
+  });
+  it.searches.forEach(function(s){sugMatch(s,3).forEach(function(p){catW[p.c]=(catW[p.c]||0)+3})});
+  exact.forEach(function(p){catW[p.c]=(catW[p.c]||0)+4;colsOf(p).forEach(function(c){colW[c]=(colW[c]||0)+2});priceRef.push(p.p)});
+  var avg=priceRef.length?priceRef.reduce(function(a,b){return a+b},0)/priceRef.length:0;
+  P.forEach(function(p){
+    if(seen[p.id])return;
+    var s=(catW[p.c]||0);
+    colsOf(p).forEach(function(c){s+=(colW[c]||0)});
+    if(avg&&p.p&&Math.abs(p.p-avg)/avg<=0.35)s+=2;
+    if(p.nw)s+=0.5;
+    if(s>0)out.push({p:p,s:s});
+  });
+  return out.sort(function(a,b){return (inStock(b.p)-inStock(a.p))||(b.s-a.s)||String(b.p.id).localeCompare(String(a.p.id),undefined,{numeric:true})})
+    .slice(0,limit||4).map(function(x){return x.p});
+}
+function catSuggest(q){
+  var toks=sugTokens(q);
+  if(!toks.length)return POP.slice(0,5);
+  var m=CATS.filter(function(c){var cl=c.toLowerCase();return toks.some(function(t){return cl.indexOf(t)>-1||t.indexOf(cl.replace(/s$/,''))>-1})});
+  return m.length?m.slice(0,3):[];
+}
+window.__glSearchSuggest={sugMatch:sugMatch,sugScore:sugScore,smartSuggest:smartSuggest,catSuggest:catSuggest,sugTokens:sugTokens};
+
+/* ---------- dropdown UI ---------- */
+var box=null,cur=null,timer=null,active=-1;
+function ensureBox(){
+  if(box&&document.body.contains(box))return box;
+  box=document.createElement('div');box.className='sug';box.id='sugBox';box.hidden=true;
+  box.setAttribute('role','listbox');box.setAttribute('aria-label','Search suggestions');
+  document.body.appendChild(box);return box;
+}
+function place(){
+  if(!cur||!box||box.hidden)return;
+  var r=cur.getBoundingClientRect(),vw=document.documentElement.clientWidth;
+  var w=Math.min(Math.max(r.width,300),vw-16,440);
+  box.style.width=w+'px';
+  box.style.left=Math.max(8,Math.min(r.left,vw-w-8))+'px';
+  box.style.top=(r.bottom+6)+'px';
+}
+function close(){if(box)box.hidden=true;active=-1;if(cur)cur.setAttribute('aria-expanded','false')}
+function itemHTML(p){
+  var img=(p.imgs&&p.imgs[0])||p.img||'';
+  var th=img?'<span class="sug-th"><img src="'+esc(img)+'" alt="" loading="lazy"></span>'
+    :'<span class="sug-th" style="background:'+esc(COL[(p.cols||[])[0]]||'#eee7d4')+'">'+esc(p.id)+'</span>';
+  var oos=inStock(p)?'':'<span class="sug-oos">স্টক নেই</span>';
+  return '<a class="sug-it" role="option" href="#/product/'+encodeURIComponent(p.id)+'">'+th+
+    '<span class="sug-tx"><b>'+esc(p.n)+'</b><small>'+esc(p.c)+' · '+esc(p.id)+(oos?' · ':'')+oos+'</small></span>'+
+    '<span class="sug-pr">'+M(p.p)+(p.old&&p.old>p.p?'<s>'+M(p.old)+'</s>':'')+'</span></a>';
+}
+function catHTML(c){return '<a class="sug-it sug-cat" role="option" href="#/shop?cat='+encodeURIComponent(c)+'">'+esc(c)+'<small>ক্যাটাগরি</small></a>'}
+function render(){
+  if(!cur)return;
+  var q=cur.value.trim(),b=ensureBox(),html='';
+  if(!q){
+    var rec=interests().searches.slice(0,5);
+    if(rec.length)html+='<div class="sug-h"><span>সাম্প্রতিক সার্চ</span><button type="button" data-sug-clear="1">মুছুন</button></div>'+
+      rec.map(function(s){return '<a class="sug-it sug-cat" role="option" href="#/shop?q='+encodeURIComponent(s)+'">'+esc(s)+'</a>'}).join('');
+    var smart=smartSuggest('',[],4);
+    if(smart.length)html+='<div class="sug-h"><span>আপনার জন্য সাজেশন</span></div>'+smart.map(itemHTML).join('');
+    html+='<div class="sug-h"><span>জনপ্রিয় ক্যাটাগরি</span></div>'+catSuggest('').map(catHTML).join('');
+  }else{
+    var exact=sugMatch(q,7);
+    if(exact.length)html+=exact.map(itemHTML).join('');
+    else html+='<div class="sug-none">“'+esc(q)+'” লিখে কোনো প্রোডাক্ট পাওয়া যায়নি</div>';
+    var cats=catSuggest(q);
+    if(cats.length&&exact.length<4)html+=cats.map(catHTML).join('');
+    var smart2=smartSuggest(q,exact,exact.length?3:4);
+    if(smart2.length)html+='<div class="sug-h"><span>আপনার জন্য সাজেশন</span></div>'+smart2.map(itemHTML).join('');
+    html+='<a class="sug-it sug-all" role="option" href="#/shop?q='+encodeURIComponent(q)+'">সব রেজাল্ট দেখুন →</a>';
+  }
+  b.innerHTML=html;b.hidden=false;active=-1;
+  cur.setAttribute('aria-expanded','true');cur.setAttribute('aria-controls','sugBox');
+  place();
+}
+function isSearch(el){return el&&(el.id==='sq'||el.id==='sq2')}
+document.addEventListener('focusin',function(e){
+  if(!isSearch(e.target))return;
+  cur=e.target;cur.setAttribute('autocomplete','off');render();
+});
+document.addEventListener('input',function(e){
+  if(!isSearch(e.target))return;
+  cur=e.target;clearTimeout(timer);timer=setTimeout(render,120);
+});
+document.addEventListener('keydown',function(e){
+  if(!isSearch(e.target)||!box||box.hidden)return;
+  var items=[].slice.call(box.querySelectorAll('.sug-it'));
+  if(e.key==='Escape'){close();return}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault();if(!items.length)return;
+    active=e.key==='ArrowDown'?(active+1)%items.length:(active-1+items.length)%items.length;
+    items.forEach(function(x,i){x.classList.toggle('on',i===active)});
+    items[active].scrollIntoView({block:'nearest'});return;
+  }
+  if(e.key==='Enter'&&active>=0&&items[active]){
+    e.preventDefault();var href=items[active].getAttribute('href');close();
+    if(href)goTo(href);
+  }
+});
+document.addEventListener('mousedown',function(e){
+  if(box&&!box.hidden&&!box.contains(e.target)&&e.target!==cur)close();
+});
+document.addEventListener('click',function(e){
+  var clr=e.target.closest&&e.target.closest('[data-sug-clear]');
+  if(clr){e.preventDefault();try{var it=interests();it.searches=[];localStorage.setItem('gl_cs_interests',JSON.stringify(it))}catch(x){}render();return}
+  if(box&&box.contains(e.target)&&e.target.closest('.sug-it'))close();
+});
+document.addEventListener('submit',function(e){if(e.target.id==='sf'||e.target.id==='sf2')close()});
+addEventListener('hashchange',close);
+addEventListener('resize',place);
+document.addEventListener('scroll',place,true);
+})();
+/*search-suggest:end*/
