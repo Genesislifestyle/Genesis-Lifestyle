@@ -73,7 +73,7 @@ export default {
 
 function buildProductHtml(html, p, id) {
   const imgs = (Array.isArray(p.images) ? p.images : []).map((x, i) => x ? absImg(x, id, i) : '').filter(Boolean);
-  const img = imgs[0] || SITE + '/og.jpg';
+  const img = imgs[0] || SITE + '/og.jpg?v=6';
   const price = Number(p.price) || 0;
   const desc = ((p.description || '').replace(/\s+/g, ' ').trim().slice(0, 180) + (price ? ' | মূল্য ৳' + price : '')).trim() || 'Genesis Lifestyle, বগুড়া';
   const title = p.name + ' — ৳' + price + ' | ' + (p.category||'Mens Fashion') + ' | Genesis Lifestyle Bogura';
@@ -132,8 +132,8 @@ function seoHead(title, desc, url, kw, ld) {
     + '<meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="' + url + '">'
     + '<link rel="alternate" hreflang="bn-BD" href="' + url + '"><link rel="alternate" hreflang="en" href="' + url + '"><link rel="alternate" hreflang="x-default" href="' + url + '">'
     + '<meta name="geo.region" content="BD"><meta name="geo.placename" content="Bogura">'
-    + '<meta property="og:title" content="' + esc(title) + '"><meta property="og:description" content="' + esc(desc) + '"><meta property="og:type" content="website"><meta property="og:site_name" content="Genesis Lifestyle"><meta property="og:locale" content="bn_BD"><meta property="og:url" content="' + url + '"><meta property="og:image" content="' + SITE + '/og.jpg">'
-    + '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' + esc(title) + '"><meta name="twitter:description" content="' + esc(desc) + '"><meta name="twitter:image" content="' + SITE + '/og.jpg">'
+    + '<meta property="og:title" content="' + esc(title) + '"><meta property="og:description" content="' + esc(desc) + '"><meta property="og:type" content="website"><meta property="og:site_name" content="Genesis Lifestyle"><meta property="og:locale" content="bn_BD"><meta property="og:url" content="' + url + '"><meta property="og:image" content="' + SITE + '/og.jpg?v=6">'
+    + '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' + esc(title) + '"><meta name="twitter:description" content="' + esc(desc) + '"><meta name="twitter:image" content="' + SITE + '/og.jpg?v=6">'
     + '<link rel="icon" href="/images/img-01.png"><script type="application/ld+json">' + ld + '</script>'
     + '<style>body{font-family:system-ui,"Hind Siliguri",sans-serif;margin:0;background:#F7F7F5;color:#16181D}header,footer{background:#0F0E0C;color:#E9E2D0;padding:1rem}header a,footer a{color:#E2BE6A;text-decoration:none;margin-right:1rem}main{max-width:1120px;margin:auto;padding:1.5rem 1rem}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1rem}.cd{background:#fff;border:1px solid #ddd;border-radius:8px;overflow:hidden;text-decoration:none;color:inherit}.cd img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}.cd div{padding:.6rem}.pr{font-weight:700}.bt{display:inline-block;background:#E2BE6A;color:#14120F;padding:.8rem 1.4rem;border-radius:4px;text-decoration:none;font-weight:600}</style></head><body>'
     + '<header><a href="/"><b>GENESIS LIFESTYLE</b></a><nav>' + Object.keys(CATS).map(k => '<a href="/category/' + k + '">' + CATS[k].en + '</a>').join('') + '</nav></header>';
@@ -162,7 +162,7 @@ async function categoryPage(slug) {
     { '@type': 'ItemList', numberOfItems: rows.length, itemListElement: rows.map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + '/p/' + r.id, name: r.name })) }
   ] }).replace(/</g, '\\u003c');
   const cards = rows.map(r => {
-    const img = (Array.isArray(r.images) && r.images[0]) ? absImg(r.images[0], r.id, 0) : SITE + '/og.jpg';
+    const img = (Array.isArray(r.images) && r.images[0]) ? absImg(r.images[0], r.id, 0) : SITE + '/og.jpg?v=6';
     return '<a class="cd" href="/p/' + r.id + '"><img src="' + esc(img) + '" alt="' + esc(r.name + ' — ' + c.en + ', Genesis Lifestyle Bogura') + '" loading="lazy"><div><h3>' + esc(r.name) + '</h3><p class="pr">৳' + (Number(r.price) || 0) + '</p></div></a>';
   }).join('');
   const body = '<main><nav aria-label="breadcrumb"><a href="/">Genesis Lifestyle</a> › ' + esc(c.en) + '</nav>'
@@ -918,7 +918,7 @@ function productCard(p) {
   const sizes = SIZES[p.category] || [];
   const stock = p.stock && typeof p.stock === 'object' ? p.stock : {};
   const inSizes = sizes.filter(z => stock[z] === undefined || Number(stock[z]) > 0);
-  const img = Array.isArray(p.images) && p.images[0] ? absImg(p.images[0], p.id, 0) : SITE + '/og.jpg';
+  const img = Array.isArray(p.images) && p.images[0] ? absImg(p.images[0], p.id, 0) : SITE + '/og.jpg?v=6';
   return { id: p.id, name: p.name, category: p.category, price: Number(p.price) || 0,
     oldPrice: Number(p.old_price) > Number(p.price) ? Number(p.old_price) : 0,
     colors: Array.isArray(p.colors) ? p.colors.slice(0, 6) : [],
