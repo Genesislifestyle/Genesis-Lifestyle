@@ -303,6 +303,8 @@
       <div class="tab" data-tab="banner">ঘোষণা বার</div>
       <div class="tab" data-tab="reviews">রিভিউ</div>
       <div class="tab" data-tab="combo">কম্বো অফার</div>
+      <div class="tab" data-tab="settings">সেটিংস</div>
+      <div class="tab" data-tab="ai">AI Assistant</div>
     </div>
 
     <div id="tab-dash">
@@ -417,7 +419,7 @@
         <p class="small">সাইটের একদম উপরের সরু বারে এই লেখা থামা ছাড়া ডান দিক থেকে বাঁ দিকে সারাক্ষণ চলতে থাকবে। একাধিক লাইন দিলে সব লাইন একটার পর একটা (◆ চিহ্ন দিয়ে আলাদা) ঘুরবে। অফার চালু থাকলে অফারের ব্যানার সবার আগে দেখাবে।</p>
         <label style="display:flex;gap:.6rem;align-items:center;margin:.6rem 0"><input type="checkbox" id="bn_on" style="width:auto"> ঘোষণা বার চালু (ON)</label>
         <label>ঘোষণার লেখা (প্রতি লাইনে একটা, সর্বোচ্চ ৫টি, ছোট রাখুন)</label>
-        <textarea id="bn_msgs" rows="5" maxlength="500" placeholder="জেনিসিস লাইফস্টাইলে আপনাকে স্বাগতম।"></textarea>
+        <textarea id="bn_msgs" rows="5" maxlength="500" placeholder="জেনেসিস লাইফস্টাইলে আপনাকে স্বাগতম।"></textarea>
         <label>চলার গতি</label>
         <select id="bn_speed"><option value="1">ধীর</option><option value="2">মাঝারি</option><option value="3">দ্রুত</option></select>
         <button class="primary" id="bn_save" style="margin-top:.8rem">সেভ করুন</button>
@@ -451,10 +453,106 @@
         <label>কোন পণ্যগুলো কম্বো অফারে থাকবে (টিক দিন)</label>
         <div id="cb_list" style="max-height:260px;overflow:auto;border:1px solid var(--line,#ddd);border-radius:8px;padding:.4rem .6rem">লোড হচ্ছে...</div>
         <hr style="margin:1rem 0">
-        <label style="display:flex;gap:.6rem;align-items:center;margin:.6rem 0"><input type="checkbox" id="cb_free" style="width:auto"> সব অর্ডারে ডেলিভারি ফ্রি (ON)</label>
-        <p class="small">চালু থাকলে সাইটের সব অর্ডারে ডেলিভারি চার্জ ০ দেখাবে এবং চার্জ আপনার খরচ হবে (বগুড়ায় ৳৮০, বাইরে ৳১৪০)। বন্ধ করলে আগের নিয়ম ফিরে আসবে।</p>
+        <p class="small">ফ্রি ডেলিভারি চালু/বন্ধ ও ডেলিভারি চার্জ এখন <b>সেটিংস</b> ট্যাব থেকে বদলাতে হয়।</p>
         <button class="primary" id="cb_save" style="margin-top:.8rem">সেভ করুন</button>
         <span class="msg" id="cb_msg"></span>
+      </div>
+    </div>
+
+
+    <div id="tab-settings" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">শোরুমের সময়</h3>
+        <p class="small">ডিফল্ট সকাল ১১টা – রাত ৯টা, শুক্রবার বন্ধ। এখানে বদলালে সাইটের ফুটার, Contact, About, FAQ — সব জায়গায় একসাথে বদলে যাবে।</p>
+        <div class="row2">
+          <div><label>খোলার সময়</label><input type="time" id="st_open" value="11:00"></div>
+          <div><label>বন্ধের সময়</label><input type="time" id="st_close" value="21:00"></div>
+        </div>
+        <label>সাপ্তাহিক বন্ধের দিন (টিক দিন)</label>
+        <div id="st_closed" style="display:flex;gap:.8rem;flex-wrap:wrap;margin:.4rem 0"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">ডেলিভারি ও অফার</h3>
+        <p class="small">ফ্রি ডেলিভারি এখন বন্ধ (OFF) আছে। চালু করলে সাইটের সব জায়গায় ফ্রি ডেলিভারির লেখা আসবে এবং চেকআউটে চার্জ ০ হবে। বন্ধ থাকলে নিচের চার্জ অনুযায়ী হিসাব হবে। ডেলিভারি পেজ ও FAQ-র লেখাও এখান থেকেই তৈরি হয়, তাই গরমিল হবে না।</p>
+        <label style="display:flex;gap:.6rem;align-items:center;margin:.6rem 0"><input type="checkbox" id="st_free" style="width:auto"> সব অর্ডারে ডেলিভারি ফ্রি (ON)</label>
+        <div class="ofgrid">
+          <div><label>বগুড়ার ভেতরে চার্জ (৳)</label><input id="st_inside" type="number" min="0" value="80"></div>
+          <div><label>বগুড়ার বাইরে চার্জ (৳)</label><input id="st_outside" type="number" min="0" value="140"></div>
+          <div><label>কত টাকার অর্ডারে ফ্রি (০ = এই অফার বন্ধ)</label><input id="st_freeabove" type="number" min="0" value="0"></div>
+        </div>
+        <label>ডেলিভারির শর্ত / বাড়তি লেখা (ঐচ্ছিক, ডেলিভারি পেজ ও FAQ-তে দেখাবে)</label>
+        <textarea id="st_terms" rows="2" maxlength="300" placeholder="যেমন: ঈদ অফার ৩১ মার্চ পর্যন্ত চলবে।"></textarea>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">সাইজ চার্ট</h3>
+        <p class="small">ক্যাটাগরি অনুযায়ী সাইজ, বুক ও লম্বার মাপ (ইঞ্চি) যোগ করুন। সারি যোগ/মুছতে পারবেন। কোনো সারি না থাকলে সাইটের Size guide পেজে WhatsApp-এ জিজ্ঞেস করার লেখা দেখাবে।</p>
+        <div id="st_size_rows"></div>
+        <button type="button" class="secondary" id="st_size_add" style="margin-top:.6rem">+ সারি যোগ করুন</button>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">যোগাযোগ ও সোশ্যাল লিংক</h3>
+        <p class="small">সোশ্যাল লিংক খালি রাখলে সেই লিংক সাইটে দেখাবে না। ঘোষণা বারের লেখা "ঘোষণা বার" ট্যাব থেকে বদলান।</p>
+        <div class="row2">
+          <div><label>ফোন নম্বর (দেখানোর জন্য)</label><input id="st_phone" value="01608669888"></div>
+          <div><label>WhatsApp নম্বর (দেশের কোডসহ, যেমন 8801...)</label><input id="st_wa" value="8801608669888"></div>
+        </div>
+        <div class="row2">
+          <div><label>ইমেইল</label><input id="st_email" type="email"></div>
+          <div><label>শোরুমের ঠিকানা</label><input id="st_addr"></div>
+        </div>
+        <label>Facebook পেজের লিংক</label><input id="st_fb" placeholder="https://www.facebook.com/...">
+        <div class="row2">
+          <div><label>Instagram লিংক (খালি = লুকানো)</label><input id="st_ig" placeholder="https://www.instagram.com/..."></div>
+          <div><label>TikTok লিংক (খালি = লুকানো)</label><input id="st_tiktok" placeholder="https://www.tiktok.com/@..."></div>
+        </div>
+      </div>
+      <div class="card">
+        <button class="primary" id="st_save">সব সেটিংস সেভ করুন</button>
+        <span class="msg" id="st_msg"></span>
+        <p class="small">সেভ করার পর সাইটে রিফ্রেশ দিলে পরিবর্তন দেখা যাবে।</p>
+      </div>
+    </div>
+
+    <div id="tab-ai" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">AI কাস্টমার সাপোর্ট অ্যাসিস্ট্যান্ট</h3>
+        <p class="small">চালু (ON) করলে ওয়েবসাইটে কাস্টমাররা চ্যাট বাটন দেখতে পাবে; বন্ধ (OFF) থাকলে কিছুই দেখাবে না। অ্যাসিস্ট্যান্ট সাইটের হালনাগাদ পণ্য, দাম, ডেলিভারি ও সময় পড়ে উত্তর দেবে এবং চ্যাটেই ক্যাশ অন ডেলিভারি অর্ডার নিতে পারবে (কাস্টমার নিশ্চিত বাটনে চাপ দিলে তবেই অর্ডার জমা হবে, Orders ট্যাবে দেখা যাবে)।</p>
+        <label style="display:flex;gap:.6rem;align-items:center;margin:.6rem 0"><input type="checkbox" id="ai_on" style="width:auto"> AI অ্যাসিস্ট্যান্ট চালু (ON)</label>
+        <p class="small" id="ai_warn" style="color:#B01030"></p>
+        <div class="row2">
+          <div><label>Provider</label>
+            <select id="ai_provider">
+              <option value="gemini">Gemini (Google)</option>
+              <option value="grok">Grok (xAI)</option>
+              <option value="custom">OpenAI-compatible (অন্য API)</option>
+            </select></div>
+          <div><label>Model (খালি রাখলে ডিফল্ট)</label><input id="ai_model" placeholder="gemini-2.5-flash"></div>
+        </div>
+        <div id="ai_base_row" class="hidden">
+          <label>API Base URL (শুধু OpenAI-compatible-এর জন্য)</label>
+          <input id="ai_base" placeholder="https://api.openai.com/v1">
+        </div>
+        <div class="row2">
+          <div><label>অ্যাসিস্ট্যান্টের নাম</label><input id="ai_name" value="Genesis Assistant"></div>
+          <div><label>উত্তরের সর্বোচ্চ দৈর্ঘ্য (tokens)</label><input id="ai_tokens" type="number" min="128" max="1024" value="512"></div>
+        </div>
+        <label>প্রথম শুভেচ্ছা বার্তা</label>
+        <textarea id="ai_greeting" rows="2" maxlength="300"></textarea>
+        <button class="primary" id="ai_save" style="margin-top:.8rem">AI সেটিংস সেভ করুন</button>
+        <span class="msg" id="ai_msg"></span>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">API Key (গোপন)</h3>
+        <p class="small">Key শুধু সার্ভারে (Cloudflare) জমা থাকে — ওয়েবসাইটের কোডে বা কাস্টমারের ব্রাউজারে কখনো যায় না, আর এখানেও আর দেখা যাবে না। বদলাতে চাইলে নতুন key দিয়ে আবার সেভ করুন।</p>
+        <p class="small" id="ai_key_status">Key-এর অবস্থা দেখা হচ্ছে...</p>
+        <label>নতুন API key</label>
+        <input id="ai_key" type="password" autocomplete="off" placeholder="key পেস্ট করুন">
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem">
+          <button class="primary" id="ai_key_save">Key সেভ করুন</button>
+          <button class="secondary" id="ai_key_del">Key মুছে ফেলুন</button>
+        </div>
+        <span class="msg" id="ai_key_msg"></span>
+        <p class="small">খরচের হিসাব provider-এর অ্যাকাউন্ট থেকে কাটবে। অপব্যবহার ঠেকাতে চ্যাটে rate limit দেওয়া আছে; provider-এর ড্যাশবোর্ডে মাসিক খরচের সীমা (budget limit) বসিয়ে রাখা ভালো।</p>
       </div>
     </div>
 
@@ -494,6 +592,8 @@ async function checkSession(){
     loadBanner();
     loadReviews();
     loadCombo();
+    loadSiteSettings();
+    loadAi();
   } else {
     loginScreen.classList.remove('hidden');
     app.classList.add('hidden');
@@ -526,6 +626,8 @@ document.querySelectorAll('.tab').forEach(t => {
     document.getElementById('tab-banner').classList.toggle('hidden', t.dataset.tab !== 'banner');
     document.getElementById('tab-reviews').classList.toggle('hidden', t.dataset.tab !== 'reviews');
     document.getElementById('tab-combo').classList.toggle('hidden', t.dataset.tab !== 'combo');
+    document.getElementById('tab-settings').classList.toggle('hidden', t.dataset.tab !== 'settings');
+    document.getElementById('tab-ai').classList.toggle('hidden', t.dataset.tab !== 'ai');
     if(t.dataset.tab === 'combo') renderComboList();
   });
 });
@@ -999,7 +1101,7 @@ document.getElementById('of_save').addEventListener('click', async () => {
 });
 
 // ---------- ANNOUNCEMENT BAR ----------
-const BN_DEF = { on: true, speed: 2, msgs: ['জেনিসিস লাইফস্টাইলে আপনাকে স্বাগতম।'] };
+const BN_DEF = { on: true, speed: 2, msgs: ['জেনেসিস লাইফস্টাইলে আপনাকে স্বাগতম।'] };
 async function loadBanner(){
   const msg = document.getElementById('bn_msg'); msg.className = 'msg';
   let v = BN_DEF;
@@ -1034,7 +1136,6 @@ async function loadCombo(){
     CMB = { on: v.on === true, ids: Array.isArray(v.ids) ? v.ids : [], d2: +v.d2 || 0, d3: +v.d3 || 0, free: v.free === true };
   }
   document.getElementById('cb_on').checked = CMB.on;
-  document.getElementById('cb_free').checked = CMB.free;
   document.getElementById('cb_d2').value = CMB.d2;
   document.getElementById('cb_d3').value = CMB.d3;
   renderComboList();
@@ -1056,13 +1157,211 @@ document.getElementById('cb_save').addEventListener('click', async () => {
   const msg = document.getElementById('cb_msg'); msg.className = 'msg';
   const ids = Array.from(document.querySelectorAll('.cb_p:checked')).map(x => x.value);
   const d2 = parseInt(document.getElementById('cb_d2').value, 10), d3 = parseInt(document.getElementById('cb_d3').value, 10);
-  const on = document.getElementById('cb_on').checked, free = document.getElementById('cb_free').checked;
+  const on = document.getElementById('cb_on').checked, free = CMB.free; // free delivery is controlled from the Settings tab now
   if(!(d2 >= 0) || !(d3 >= 0)){ msg.textContent = 'ছাড়ের পরিমাণ সংখ্যায় দিন।'; return; }
   if(on && ids.length < 2){ msg.textContent = 'কম্বো চালু করতে অন্তত ২টি পণ্যে টিক দিন।'; return; }
   const value = { on, ids, d2, d3, free };
   const { error } = await sb.from('site_settings').upsert({ key: 'combo', value, updated_at: new Date().toISOString() });
   if(error){ msg.textContent = 'Error: ' + error.message; return; }
   CMB = value; msg.textContent = 'সেভ হয়েছে ✓ (সাইটে রিফ্রেশ দিলে দেখা যাবে)';
+});
+
+
+// ---------- SITE SETTINGS (hours / delivery / size chart / contact / social) ----------
+const ST_DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const ST_DAYS_BN = {Sunday:'রবিবার',Monday:'সোমবার',Tuesday:'মঙ্গলবার',Wednesday:'বুধবার',Thursday:'বৃহস্পতিবার',Friday:'শুক্রবার',Saturday:'শনিবার'};
+const ST_CATS = ['Winter Collection','Panjabi','Shirts','Pants','Polos','T-shirts','Accessories'];
+const ST_DEF = { hours:{open:'11:00',close:'21:00',closed:['Friday']},
+  delivery:{free:false,terms:'',inside:80,outside:140,freeAbove:0}, sizeChart:[],
+  contact:{phone:'01608669888',whatsapp:'8801608669888',email:'genesislifestyle715@gmail.com',address:'Police Plaza, 5th Floor, Shop No. 511–512, Bogura, Bangladesh'},
+  social:{fb:'https://www.facebook.com/genesislifestylee',ig:'',tiktok:''} };
+let ST = JSON.parse(JSON.stringify(ST_DEF));
+function stSizeRow(r){
+  r = r || {cat:'Panjabi',size:'',chest:'',length:''};
+  const div = document.createElement('div');
+  div.className = 'st-srow';
+  div.style.cssText = 'display:grid;grid-template-columns:1.4fr .8fr .8fr .8fr auto;gap:.5rem;margin:.4rem 0;align-items:end';
+  div.innerHTML = `<div><label>ক্যাটাগরি</label><select class="st-cat">${ST_CATS.map(c=>`<option${c===r.cat?' selected':''}>${c}</option>`).join('')}</select></div>
+    <div><label>সাইজ</label><input class="st-size" value="${esc(r.size)}" placeholder="M"></div>
+    <div><label>বুক (ইঞ্চি)</label><input class="st-chest" value="${esc(r.chest)}" placeholder="40"></div>
+    <div><label>লম্বা (ইঞ্চি)</label><input class="st-length" value="${esc(r.length)}" placeholder="42"></div>
+    <button type="button" class="secondary st-del">মুছুন</button>`;
+  div.querySelector('.st-del').addEventListener('click', () => div.remove());
+  return div;
+}
+function renderSiteSettings(){
+  document.getElementById('st_open').value = ST.hours.open;
+  document.getElementById('st_close').value = ST.hours.close;
+  document.getElementById('st_closed').innerHTML = ST_DAYS.map(d =>
+    `<label style="display:flex;gap:.4rem;align-items:center;font-weight:400"><input type="checkbox" class="st-closed" value="${d}" style="width:auto" ${ST.hours.closed.includes(d)?'checked':''}> ${ST_DAYS_BN[d]}</label>`).join('');
+  document.getElementById('st_free').checked = ST.delivery.free;
+  document.getElementById('st_inside').value = ST.delivery.inside;
+  document.getElementById('st_outside').value = ST.delivery.outside;
+  document.getElementById('st_freeabove').value = ST.delivery.freeAbove;
+  document.getElementById('st_terms').value = ST.delivery.terms;
+  const rows = document.getElementById('st_size_rows'); rows.innerHTML = '';
+  ST.sizeChart.forEach(r => rows.appendChild(stSizeRow(r)));
+  document.getElementById('st_phone').value = ST.contact.phone;
+  document.getElementById('st_wa').value = ST.contact.whatsapp;
+  document.getElementById('st_email').value = ST.contact.email;
+  document.getElementById('st_addr').value = ST.contact.address;
+  document.getElementById('st_fb').value = ST.social.fb;
+  document.getElementById('st_ig').value = ST.social.ig;
+  document.getElementById('st_tiktok').value = ST.social.tiktok;
+}
+async function loadSiteSettings(){
+  const msg = document.getElementById('st_msg'); msg.className = 'msg'; msg.textContent = '';
+  const { data, error } = await sb.from('site_settings').select('value').eq('key', 'site').maybeSingle();
+  if(error){ msg.textContent = 'Error: ' + error.message + ' (site-settings.sql চালানো হয়েছে?)'; }
+  else if(data && data.value && typeof data.value === 'object'){
+    const v = data.value, d = JSON.parse(JSON.stringify(ST_DEF));
+    if(v.hours) Object.assign(d.hours, v.hours);
+    if(v.delivery) Object.assign(d.delivery, v.delivery);
+    if(Array.isArray(v.sizeChart)) d.sizeChart = v.sizeChart;
+    if(v.contact) Object.assign(d.contact, v.contact);
+    if(v.social) Object.assign(d.social, v.social);
+    ST = d;
+  }
+  renderSiteSettings();
+}
+document.getElementById('st_size_add').addEventListener('click', () => {
+  document.getElementById('st_size_rows').appendChild(stSizeRow());
+});
+document.getElementById('st_save').addEventListener('click', async () => {
+  const msg = document.getElementById('st_msg'); msg.className = 'msg';
+  const open = document.getElementById('st_open').value, close = document.getElementById('st_close').value;
+  if(!open || !close){ msg.textContent = 'খোলা ও বন্ধের সময় দিন।'; return; }
+  const inside = parseInt(document.getElementById('st_inside').value, 10);
+  const outside = parseInt(document.getElementById('st_outside').value, 10);
+  const freeAbove = parseInt(document.getElementById('st_freeabove').value, 10) || 0;
+  if(!(inside >= 0) || !(outside >= 0) || !(freeAbove >= 0)){ msg.textContent = 'ডেলিভারি চার্জ সংখ্যায় দিন।'; return; }
+  const sizeChart = Array.from(document.querySelectorAll('.st-srow')).map(row => ({
+    cat: row.querySelector('.st-cat').value,
+    size: row.querySelector('.st-size').value.trim(),
+    chest: row.querySelector('.st-chest').value.trim(),
+    length: row.querySelector('.st-length').value.trim()
+  })).filter(r => r.size);
+  const social = { fb: document.getElementById('st_fb').value.trim(),
+    ig: document.getElementById('st_ig').value.trim(),
+    tiktok: document.getElementById('st_tiktok').value.trim() };
+  for(const k of Object.keys(social)){
+    if(social[k] && !/^https:\/\//i.test(social[k])){ msg.textContent = 'সোশ্যাল লিংক https:// দিয়ে শুরু হতে হবে, না হলে খালি রাখুন।'; return; }
+  }
+  const value = {
+    hours: { open, close, closed: Array.from(document.querySelectorAll('.st-closed:checked')).map(x => x.value) },
+    delivery: { free: document.getElementById('st_free').checked,
+      terms: document.getElementById('st_terms').value.trim(), inside, outside, freeAbove },
+    sizeChart,
+    contact: { phone: document.getElementById('st_phone').value.trim(),
+      whatsapp: document.getElementById('st_wa').value.replace(/\D/g, ''),
+      email: document.getElementById('st_email').value.trim(),
+      address: document.getElementById('st_addr').value.trim() },
+    social
+  };
+  if(!value.contact.phone || !value.contact.whatsapp || !value.contact.address){
+    msg.textContent = 'ফোন, WhatsApp নম্বর ও ঠিকানা খালি রাখা যাবে না।'; return;
+  }
+  const { error } = await sb.from('site_settings').upsert({ key: 'site', value, updated_at: new Date().toISOString() });
+  if(error){ msg.textContent = 'Error: ' + error.message; return; }
+  ST = value; msg.textContent = 'সেভ হয়েছে ✓ (সাইটে রিফ্রেশ দিলে দেখা যাবে)';
+});
+
+// ---------- AI ASSISTANT (config in site_settings key 'ai'; API key server-side only) ----------
+const AI_DEF = { on:false, provider:'gemini', model:'', baseUrl:'', name:'Genesis Assistant',
+  greeting:'আসসালামু আলাইকুম! আমি Genesis Lifestyle-এর সহকারী। পণ্য, দাম, সাইজ বা অর্ডার নিয়ে জিজ্ঞেস করুন।', maxTokens:512 };
+const AI_MODEL_PH = { gemini:'gemini-2.5-flash', grok:'grok-3-mini', custom:'gpt-4o-mini' };
+let AI_KEY_SET = false;
+function aiSyncUI(){
+  const p = document.getElementById('ai_provider').value;
+  document.getElementById('ai_base_row').classList.toggle('hidden', p !== 'custom');
+  document.getElementById('ai_model').placeholder = AI_MODEL_PH[p] || '';
+  document.getElementById('ai_warn').textContent =
+    (document.getElementById('ai_on').checked && !AI_KEY_SET)
+      ? '⚠️ অ্যাসিস্ট্যান্ট ON আছে কিন্তু API key সেট করা নেই — key না দিলে সাইটে চ্যাট বাটন দেখাবে না।' : '';
+}
+async function aiAuthHeaders(){
+  const { data } = await sb.auth.getSession();
+  return data.session ? { authorization: 'Bearer ' + data.session.access_token } : {};
+}
+async function loadAi(){
+  const { data, error } = await sb.from('site_settings').select('value').eq('key', 'ai').maybeSingle();
+  const v = (!error && data && data.value && typeof data.value === 'object') ? data.value : {};
+  const cfg = Object.assign({}, AI_DEF, v);
+  document.getElementById('ai_on').checked = cfg.on === true;
+  document.getElementById('ai_provider').value = ['gemini','grok','custom'].includes(cfg.provider) ? cfg.provider : 'gemini';
+  document.getElementById('ai_model').value = cfg.model || '';
+  document.getElementById('ai_base').value = cfg.baseUrl || '';
+  document.getElementById('ai_name').value = cfg.name || AI_DEF.name;
+  document.getElementById('ai_greeting').value = cfg.greeting || AI_DEF.greeting;
+  document.getElementById('ai_tokens').value = cfg.maxTokens || 512;
+  aiSyncUI();
+  aiKeyStatus();
+}
+async function aiKeyStatus(){
+  const el = document.getElementById('ai_key_status');
+  try {
+    const r = await fetch('/api/ai/admin/status', { headers: await aiAuthHeaders() });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { el.textContent = 'Key-এর অবস্থা দেখা যাচ্ছে না (সাইট deploy হওয়ার পর কাজ করবে)।'; AI_KEY_SET = false; aiSyncUI(); return; }
+    AI_KEY_SET = !!j.keySet;
+    el.textContent = j.keySet
+      ? '✓ API key সেট করা আছে (' + (j.keySource === 'secret' ? 'Cloudflare secret' : 'Cloudflare KV') + ')।'
+      : (j.kvBound ? 'এখনো কোনো API key সেট করা নেই।'
+                   : '⚠️ Cloudflare KV binding (AI_KV) এখনো যোগ করা হয়নি — deploy-এর সময় dashboard থেকে KV namespace বানিয়ে AI_KV binding যোগ করুন, অথবা Worker secret AI_API_KEY সেট করুন। তারপর এখান থেকে key সেভ করা যাবে।');
+  } catch (e) { el.textContent = 'Key-এর অবস্থা দেখা যাচ্ছে না।'; }
+  aiSyncUI();
+}
+document.getElementById('ai_provider').addEventListener('change', aiSyncUI);
+document.getElementById('ai_on').addEventListener('change', aiSyncUI);
+document.getElementById('ai_save').addEventListener('click', async () => {
+  const msg = document.getElementById('ai_msg'); msg.className = 'msg';
+  const provider = document.getElementById('ai_provider').value;
+  const baseUrl = document.getElementById('ai_base').value.trim();
+  if (provider === 'custom' && baseUrl && !/^https:\/\//i.test(baseUrl)) {
+    msg.textContent = 'Base URL https:// দিয়ে শুরু হতে হবে।'; return;
+  }
+  const tokens = parseInt(document.getElementById('ai_tokens').value, 10);
+  const value = {
+    on: document.getElementById('ai_on').checked,
+    provider,
+    model: document.getElementById('ai_model').value.trim(),
+    baseUrl: provider === 'custom' ? baseUrl : '',
+    name: document.getElementById('ai_name').value.trim() || AI_DEF.name,
+    greeting: document.getElementById('ai_greeting').value.trim() || AI_DEF.greeting,
+    maxTokens: Math.max(128, Math.min(1024, tokens || 512))
+  };
+  const { error } = await sb.from('site_settings').upsert({ key: 'ai', value, updated_at: new Date().toISOString() });
+  if (error) { msg.textContent = 'Error: ' + error.message; return; }
+  msg.textContent = 'সেভ হয়েছে ✓ (সাইটে রিফ্রেশ দিলে দেখা যাবে)';
+  aiSyncUI();
+});
+document.getElementById('ai_key_save').addEventListener('click', async () => {
+  const msg = document.getElementById('ai_key_msg'); msg.className = 'msg';
+  const input = document.getElementById('ai_key');
+  const key = input.value.trim();
+  if (key.length < 10 || /\s/.test(key)) { msg.textContent = 'সঠিক API key দিন।'; return; }
+  msg.textContent = 'সেভ হচ্ছে...';
+  try {
+    const r = await fetch('/api/ai/admin/key', { method: 'POST',
+      headers: Object.assign({ 'content-type': 'application/json' }, await aiAuthHeaders()),
+      body: JSON.stringify({ key }) });
+    const j = await r.json().catch(() => ({}));
+    input.value = '';
+    if (!r.ok) { msg.textContent = j.message || ('Error: ' + (j.error || r.status)); return; }
+    msg.textContent = 'Key সেভ হয়েছে ✓';
+    aiKeyStatus();
+  } catch (e) { input.value = ''; msg.textContent = 'Key সেভ করা যায়নি, আবার চেষ্টা করুন।'; }
+});
+document.getElementById('ai_key_del').addEventListener('click', async () => {
+  const msg = document.getElementById('ai_key_msg'); msg.className = 'msg';
+  if (!confirm('API key মুছে ফেলবেন? অ্যাসিস্ট্যান্ট তখন সাইটে দেখাবে না।')) return;
+  try {
+    const r = await fetch('/api/ai/admin/key', { method: 'DELETE', headers: await aiAuthHeaders() });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { msg.textContent = 'Error: ' + (j.error || r.status); return; }
+    msg.textContent = 'Key মুছে ফেলা হয়েছে ✓' + (j.message ? ' ' + j.message : '');
+    aiKeyStatus();
+  } catch (e) { msg.textContent = 'Key মোছা যায়নি, আবার চেষ্টা করুন।'; }
 });
 
 // ---------- REVIEWS (screenshot slideshow) ----------
