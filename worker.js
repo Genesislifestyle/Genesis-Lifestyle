@@ -13,20 +13,58 @@ async function sb(path) {
   return r.json();
 }
 
+/* Security headers on every response. CSP keeps 'unsafe-inline' for the
+   site's inline script/style, but locks framing/objects/base and only allows
+   the origins the site actually uses (Supabase, Facebook pixel/video,
+   Google Fonts, jsDelivr). Images/media stay https:-wide because product
+   and review image URLs are admin-managed. */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://connect.facebook.net https://cdn.jsdelivr.net",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' https: data: blob:",
+  "media-src 'self' https: blob:",
+  "connect-src 'self' https://eivbfwwapalxxegxrndc.supabase.co https://connect.facebook.net https://www.facebook.com",
+  "frame-src https://www.facebook.com https://facebook.com",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'"
+].join('; ');
+function withSec(res, pathname) {
+  const h = new Headers(res.headers);
+  h.set('x-content-type-options', 'nosniff');
+  h.set('referrer-policy', 'strict-origin-when-cross-origin');
+  h.set('x-frame-options', 'DENY');
+  h.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  h.set('content-security-policy', CSP);
+  if (pathname === '/admin.html') h.set('x-robots-tag', 'noindex, nofollow');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+}
+
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
+    let res = null;
     try {
-      if (u.pathname.startsWith('/api/ai/')) return await handleAi(req, env, u);
-      if (u.pathname === '/api/track' || u.pathname === '/api/admin/analytics') return await handleAnalytics(req, env, u);
-      if (u.pathname === '/sitemap.xml') return await sitemap(req, env);
-      const m = u.pathname.match(/^\/p\/([A-Za-z0-9_-]+)\/?$/);
-      if (m) return await productPage(req, env, m[1]);
-      const im = u.pathname.match(/^\/pi\/([A-Za-z0-9_-]+)\/(\d+)$/);
-      if (im) return await productImage(im[1], Number(im[2]));
+      if (u.pathname.startsWith('/api/ai/')) res = await handleAi(req, env, u);
+      else if (u.pathname === '/api/order') res = await handleCheckoutOrder(req, env, u);
+      else if (u.pathname === '/api/track' || u.pathname === '/api/admin/analytics') res = await handleAnalytics(req, env, u);
+      else if (u.pathname === '/sitemap.xml') res = await sitemap(req, env);
+      else {
+        const m = u.pathname.match(/^\/p\/([A-Za-z0-9_-]+)\/?$/);
+        const im = u.pathname.match(/^\/pi\/([A-Za-z0-9_-]+)\/(\d+)$/);
+        if (m) res = await productPage(req, env, m[1]);
+        else if (im) res = await productImage(im[1], Number(im[2]));
+      }
     } catch (e) { /* fall through to the normal site */ }
-    if (u.pathname.startsWith('/p/')) return Response.redirect(SITE + '/#/shop', 302);
-    return env.ASSETS.fetch(req);
+    if (!res) {
+      if (u.pathname.startsWith('/p/')) res = Response.redirect(SITE + '/#/shop', 302);
+      else if (u.pathname.startsWith('/api/')) res = jres({ error: 'not_found' }, 404);
+      else res = await env.ASSETS.fetch(req);
+    }
+    return withSec(res, u.pathname);
   }
 };
 
@@ -873,7 +911,7 @@ function parseProductsBlock(reply, products) {
   return { display: String(reply).replace(m[0], '').trim(), cards };
 }
 
-function computeOrder(body, products, site, combo) {
+function computeOrder(body, products, site, combo, opts) {
   const err = m => ({ error: m });
   const itemsIn = Array.isArray(body.items) ? body.items.slice(0, 10) : [];
   if (!itemsIn.length) return err('কোনো পণ্য বাছা হয়নি।');
@@ -898,7 +936,7 @@ function computeOrder(body, products, site, combo) {
     const color = colors.find(x => String(x).toLowerCase() === aStr(it.color, 40).toLowerCase()) || colors[0] || '';
     const stock = p.stock && typeof p.stock === 'object' ? p.stock : {};
     const left = stock[size] !== undefined ? Number(stock[size]) : null;
-    if (left !== null && left < qty) return err(p.name + ' (' + size + ') এখন স্টকে নেই।');
+    if (left !== null && left < (opts && opts.qtyStock === false ? 1 : qty)) return err(p.name + ' (' + size + ') এখন স্টকে নেই।');
     items.push({ id: p.id, name: p.name, qty, size, color, price: Number(p.price) || 0 });
   }
   const subtotal = items.reduce((a, i) => a + i.price * i.qty, 0);
@@ -915,7 +953,7 @@ function computeOrder(body, products, site, combo) {
     subtotal, discount, deliveryFee, deliveryFree: free, total: subtotal - discount + deliveryFee };
 }
 const ORDER_SEEN = new Map();
-async function placeOrder(summary) {
+async function placeOrder(summary, extra) {
   const no = 'GL-' + Date.now().toString(36).toUpperCase();
   const c = summary.customer;
   const r = await fetch(SB_URL + '/rest/v1/orders', {
@@ -924,10 +962,76 @@ async function placeOrder(summary) {
     body: JSON.stringify({ order_number: no, customer_name: c.name, phone: c.phone,
       address: c.address + ', ' + c.upazila + ', ' + c.district, items: summary.items,
       subtotal: summary.subtotal, delivery_fee: summary.deliveryFee, total: summary.total,
-      discount: summary.discount, coupon_code: null,
-      notes: 'Payment: Cash on delivery | Order via Customer Support chat' }) });
+      discount: summary.discount, coupon_code: (extra && extra.couponCode) || null,
+      notes: (extra && extra.notes) || 'Payment: Cash on delivery | Order via Customer Support chat' }) });
   if (!r.ok) throw new Error('order_insert_' + r.status);
   return no;
+}
+
+/* ---------- checkout order (server-side totals) ----------
+   POST /api/order {items:[{id,qty,size,color}], customer:{name,phone,
+   district,upazila,address}, payment:'cod'|'bkash', trx, coupon, note}
+   Prices/delivery/combo come from live Supabase products + site_settings,
+   coupon is re-checked via the check_coupon RPC; the browser's totals are
+   never trusted. NOTE: this only fixes the normal checkout flow — fully
+   closing fake orders also needs Supabase RLS to revoke anon INSERT on
+   orders (owner dashboard change), otherwise anyone can insert directly. */
+async function couponDiscount(code, subtotal, comboDiscount) {
+  const r = await fetch(SB_URL + '/rest/v1/rpc/check_coupon', {
+    method: 'POST',
+    headers: { apikey: SB_KEY, authorization: 'Bearer ' + SB_KEY, 'content-type': 'application/json' },
+    body: JSON.stringify({ p_code: code, p_sub: subtotal }) });
+  if (!r.ok) throw new Error('coupon_rpc_' + r.status);
+  const d = await r.json();
+  if (!d || !d.ok) return { error: (d && d.msg) || 'কুপনটি এখন ব্যবহার করা যাচ্ছে না।' };
+  const base = subtotal - comboDiscount;
+  if (base < (Number(d.min) || 0)) return { discount: 0, code: null };
+  const discount = d.kind === 'percent'
+    ? Math.floor(base * (Number(d.value) || 0) / 100)
+    : Math.min(Number(d.value) || 0, base);
+  return { discount: Math.max(0, discount), code: discount > 0 ? String(d.code || code) : null };
+}
+async function handleCheckoutOrder(req, env, u) {
+  if (req.method !== 'POST') return jres({ error: 'method_not_allowed' }, 405);
+  if (!sameOrigin(req)) return jres({ error: 'bad_origin' }, 403);
+  if (!rateOk(req, 'checkout', 10, 600000)) return jres({ error: 'rate_limited' }, 429);
+  let body; try { body = await readJson(req, 10000); } catch (e) { return jres({ error: 'bad_json' }, 400); }
+  const payment = body.payment === 'bkash' ? 'bkash' : 'cod';
+  const trx = aStr(body.trx, 20).toUpperCase();
+  if (payment === 'bkash' && !/^[A-Z0-9]{8,14}$/.test(trx))
+    return jres({ error: 'invalid_order', message: 'বিকাশে টাকা পাঠিয়ে পাওয়া TrxID লিখুন (৮-১৪টি অক্ষর/সংখ্যা)।' }, 422);
+  try {
+    const { site, combo } = await aiSettings(env);
+    const products = await sb('products?select=id,name,category,price,colors,stock,active&limit=200');
+    if (!products.length) return jres({ error: 'order_failed' }, 502);
+    const summary = computeOrder(body, products, site, combo, { qtyStock: false });
+    if (summary.error) return jres({ error: 'invalid_order', message: summary.error }, 422);
+    const comboDiscount = summary.discount;
+    let couponCode = null, couponDisc = 0;
+    const code = aStr(body.coupon, 40);
+    if (code) {
+      const c = await couponDiscount(code, summary.subtotal, comboDiscount);
+      if (c.error) return jres({ error: 'invalid_coupon', message: c.error }, 422);
+      couponDisc = c.discount; couponCode = c.code;
+    }
+    summary.discount = comboDiscount + couponDisc;
+    summary.total = summary.subtotal - summary.discount + summary.deliveryFee;
+    const dedupe = 'ck:' + summary.customer.phone + ':' + summary.total + ':' +
+      summary.items.map(i => i.id + i.size + i.qty).join(',');
+    const seenAt = ORDER_SEEN.get(dedupe);
+    if (seenAt && Date.now() - seenAt.at < 120000)
+      return jres({ ok: true, orderNumber: seenAt.no, summary, duplicate: true });
+    const note = aStr(body.note, 300);
+    const notes = (payment === 'bkash'
+        ? 'Payment: bKash Merchant | TrxID: ' + trx + ' | Amount: ৳' + summary.total
+        : 'Payment: Cash on delivery')
+      + (comboDiscount ? ' | Combo offer: -৳' + comboDiscount : '')
+      + (couponDisc ? ' | Coupon: ' + couponCode + ' (-৳' + couponDisc + ')' : '')
+      + (note ? ' | Note: ' + note : '');
+    const no = await placeOrder(summary, { notes, couponCode });
+    ORDER_SEEN.set(dedupe, { at: Date.now(), no });
+    return jres({ ok: true, orderNumber: no, summary });
+  } catch (e) { return jres({ error: 'order_failed' }, 502); }
 }
 
 /* ---------- search / product analytics (aggregate only, no personal data) ----------
@@ -1345,4 +1449,4 @@ async function handleAi(req, env, u) {
 
   return jres({ error: 'not_found' }, 404);
 }
-export const _aiTest = { cleanAiCfg, cleanSiteCfg, buildContext, systemPrompt, computeOrder, safeBaseUrl, handleAi, callProvider, scrubSecret, filterGeminiModels, sortGeminiModels, geminiCandidates, isKeyInvalidError, isModelError, isQuotaError, autoSelectGeminiModel, callGeminiWithFallback, recordAiError, GEMINI_PREFERRED, AI_MODELS, cleanKeyEntry, publicKeyEntry, entryUsable, poolReady, orderedPool, saveKeyPool, loadKeyPool, callWithPool, cleanInterests, interestsText, isTransientError, handleAnalytics, cleanTrackEvent, applyTrack, analyticsSummary, normAnalyticsQuery, dhakaDay, queryIntent, matchProducts, parseProductsBlock, productCard, AI_DEF };
+export const _aiTest = { cleanAiCfg, cleanSiteCfg, buildContext, systemPrompt, computeOrder, safeBaseUrl, handleAi, callProvider, scrubSecret, filterGeminiModels, sortGeminiModels, geminiCandidates, isKeyInvalidError, isModelError, isQuotaError, autoSelectGeminiModel, callGeminiWithFallback, recordAiError, GEMINI_PREFERRED, AI_MODELS, cleanKeyEntry, publicKeyEntry, entryUsable, poolReady, orderedPool, saveKeyPool, loadKeyPool, callWithPool, cleanInterests, interestsText, isTransientError, handleAnalytics, cleanTrackEvent, applyTrack, analyticsSummary, normAnalyticsQuery, dhakaDay, withSec, handleCheckoutOrder, couponDiscount, queryIntent, matchProducts, parseProductsBlock, productCard, AI_DEF };

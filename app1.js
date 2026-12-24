@@ -109,6 +109,22 @@ function annRender(){const a=$('#ann');if(!a)return;const m=[];if(OFFERB)m.push(
 let annW=0;addEventListener('resize',()=>{clearTimeout(window._ar);window._ar=setTimeout(()=>{const a=$('#ann');if(a&&a.clientWidth!==annW)annRender()},300)});
 async function loadAnn(){if(!await wsb())return;try{const{data}=await sb.from('site_settings').select('value').eq('key','announcement').maybeSingle();const v=data&&data.value;if(v&&Array.isArray(v.msgs)){ANN={on:v.on!==false,speed:v.speed||2,msgs:v.msgs.filter(x=>typeof x==='string'&&x.trim()).slice(0,5)};annRender()}}catch(e){}}
 async function loadOffer(){if(!sb)return;try{const{data}=await sb.rpc('offer_active');if(!data)return;OFFER=data;const c=$('#cpn');if(c)c.hidden=!data.active;OFFERB=data.active&&data.banner?data.banner:'';annRender();}catch(e){}}
+/* Checkout goes through the Worker (/api/order) so prices/delivery/discount
+   are calculated server-side from live data. A validation error (422) is
+   shown to the customer and NOT retried. Only if the endpoint itself is
+   unreachable/failing do we fall back to the old direct Supabase insert so
+   orders are not lost. */
+async function placeCheckoutOrder(pay, fallback){
+ try{
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),15000);
+  const r=await fetch('/api/order',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(pay),signal:ctl.signal});
+  clearTimeout(tm);
+  const d=await r.json().catch(()=>null);
+  if(r.ok&&d&&d.ok)return{saved:true,no:d.orderNumber,summary:d.summary};
+  if((r.status===422||r.status===400)&&d&&d.message)return{error:d.message};
+ }catch(e){/* endpoint unreachable: fall through to direct insert */}
+ return{saved:await saveOrderToDB(fallback)};
+}
 async function saveOrderToDB(o){
  if(!sb&&!(await wsb(20)))return false;
  try{const r=await Promise.race([sb.from('orders').insert({order_number:o.no||null,customer_name:o.nm,phone:o.ph,address:o.fullAddr,items:o.itemsForDb,subtotal:o.sub,delivery_fee:o.f||0,total:o.t,discount:o.disc||0,coupon_code:o.cp||null,notes:o.notes||null}),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),15000))]);return !(r&&r.error)}catch(e){return false}
@@ -143,10 +159,10 @@ const CATCOVER={Pants:'images/cover-pants-2.jpg'};
 const tile=(p,c)=>(p.imgs||p.img)?`<div class="ph"><img src="${(p.imgs?p.imgs[0]:p.img)}" alt="${p.n}" loading="lazy"></div>`:`<div class="ph" style="background:${COL[c||p.cols[0]]}"><span>${p.c}<br>Photo to be added</span></div>`;
 const SHOW_LOW_STOCK=false; /* true করলে কম স্টকে 'মাত্র N পিস বাকি' দেখাবে */
 /* Bengali search synonyms + colour detection + empty-search helper */
-const SYN={'পাঞ্জাবি':'panjabi','পাঞ্জাবী':'panjabi','শার্ট':'shirt','প্যান্ট':'pants','পোলো':'polo','টি-শার্ট':'t-shirt','টিশার্ট':'t-shirt','ওয়ালেট':'wallet','ওয়ালেট':'wallet','জিন্স':'jeans','সোয়েটশার্ট':'sweatshirt','কার্গো':'cargo','শীত':'winter','কালো':'black','সাদা':'white','নীল':'blue','সবুজ':'green','লাল':'red','খয়েরি':'brown','ধূসর':'grey','মেরুন':'maroon','অলিভ':'olive','ক্রিম':'cream','হলুদ':'yellow','গোলাপি':'pink','বেগুনি':'purple'};
+const SYN={'পাঞ্জাবি':'panjabi','পাঞ্জাবী':'panjabi','শার্ট':'shirt','প্যান্ট':'pants','পোলো':'polo','টি-শার্ট':'t-shirt','টিশার্ট':'t-shirt','ওয়ালেট':'wallet','ওয়ালেট':'wallet','জিন্স':'jeans','সোয়েটশার্ট':'sweatshirt','কার্গো':'cargo','শীত':'winter','কালো':'black','সাদা':'white','নীল':'blue','সবুজ':'green','লাল':'red','খয়েরি':'brown','ধূসর':'grey','মেরুন':'maroon','অলিভ':'olive','ক্রিম':'cream','হলুদ':'yellow','গোলাপি':'pink','বেগুনি':'purple','punjabi':'panjabi','panjabee':'panjabi','tshirt':'t-shirt','ti-shirt':'t-shirt','walet':'wallet','jins':'jeans','pent':'pants','sart':'shirt','shart':'shirt','polo-shirt':'polo','sweater':'sweatshirt','hoddie':'hoodie'};
 const normQ=s=>{let t=String(s||'').toLowerCase().trim();Object.keys(SYN).sort((a,b)=>b.length-a.length).forEach(k=>{t=t.split(k).join(' '+SYN[k]+' ')});return t.split(/\s+/).filter(Boolean)};
 const colsOf=p=>{const out=[...(p.cols||[])];let nm=String(p.n||'').replace(/blue\s+dream/gi,'');Object.keys(COL).sort((a,b)=>b.length-a.length).forEach(c=>{const re=new RegExp('\\b'+c.replace(/ /g,'\\s+')+'\\b','i');if(re.test(nm)){if(!out.includes(c))out.push(c);nm=nm.replace(re,' ')}});return out};
-const matchQ=(p,s)=>{const words=(p.n+' '+p.c+' '+p.id+' '+colsOf(p).join(' ')).toLowerCase().split(/[^a-z0-9-]+/).filter(Boolean);return normQ(s).every(t=>words.some(w=>w===t||w===t+'s'||w.replace(/s$/,'')===t))};
+const matchQ=(p,s)=>{const words=(p.n+' '+p.c+' '+p.id+' '+colsOf(p).join(' ')).toLowerCase().split(/[^a-z0-9-]+/).filter(Boolean);return normQ(s).every(t=>words.some(w=>w===t||w===t+'s'||w.replace(/s$/,'')===t||(t.length>=3&&w.indexOf(t)===0)))};
 const emptyShop=(s,c)=>`<p class="mut">${s?`“${esc(s)}” লিখে কোনো প্রোডাক্ট পাওয়া যায়নি।`:'এই ফিল্টারে কোনো প্রোডাক্ট নেই।'} বানান বদলে বা নিচের ক্যাটাগরি থেকে দেখুন।</p><div class="popcats">${['Panjabi','Shirts','Polos','Winter Collection','Pants','Accessories'].map(x=>`<a href="#/shop?cat=${encodeURIComponent(x)}">${x}</a>`).join('')}</div><p><a class="bt o" href="#/shop${c&&c!=='all'?'?cat='+encodeURIComponent(c):''}">সার্চ/ফিল্টার মুছে সব দেখুন</a></p>`;
 const stockTot=p=>p.stock?Object.values(p.stock).reduce((a,v)=>a+(+v||0),0):null;
 const CAREC=['প্রয়োজন হলেই ধুবেন। অকারণে বারবার ধোয়া এড়ান।','ঠান্ডা পানিতে ধুবেন। গরম পানি ব্যবহার করবেন না।','উল্টো করে ধুবেন। এতে কাপড় বেশিদিন ভালো থাকে।','মাইল্ড ডিটারজেন্ট ব্যবহার করুন। ব্লিচ বা কড়া কেমিক্যাল ব্যবহার করবেন না।','ছায়ায় মেলে দিন। ড্রায়ারে শুকাবেন না, রোদে বেশিক্ষণ রাখবেন না।','উল্টো পিঠে মাঝারি তাপে ইস্ত্রি করুন।'];
