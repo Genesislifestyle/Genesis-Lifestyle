@@ -82,6 +82,14 @@
   .chart7 .bar{width:100%;max-width:38px;background:var(--gold);border-radius:4px 4px 0 0;min-height:2px}
   .chart7 .n{margin-bottom:.2rem}.chart7 .d{opacity:.65;margin-top:.25rem}
   .rowl{display:flex;justify-content:space-between;gap:1rem;padding:.35rem 0;border-bottom:1px solid var(--line);font-size:.88rem}
+  .an-tools{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-top:.6rem}
+  .an-row{display:flex;align-items:center;gap:.6rem;padding:.32rem 0;border-bottom:1px solid var(--line);font-size:.88rem}
+  .an-lbl{flex:0 1 38%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .an-track{flex:1;height:10px;background:#2a2517;border-radius:99px;overflow:hidden;min-width:40px}
+  .an-fill{display:block;height:100%;background:var(--gold);border-radius:99px}
+  .an-val{flex:none;font-size:.82rem;opacity:.85;white-space:nowrap}
+  .an-chart{margin-bottom:.8rem}
+  @media(max-width:600px){.an-lbl{flex-basis:32%}.an-val{font-size:.76rem}}
   .ofgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem;margin:.6rem 0}.ofrow{display:flex;justify-content:space-between;gap:.8rem;align-items:center;padding:.7rem 0;border-top:1px solid var(--line,#2a2a2a);flex-wrap:wrap}.ofact{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
 .otool{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:.8rem}.otool select{width:auto;margin:0}
   button.pr{background:none;border:1px solid var(--gold);color:var(--gold);padding:.35rem .8rem;border-radius:6px;cursor:pointer}
@@ -299,6 +307,7 @@
       <div class="tab active" data-tab="dash">Dashboard</div>
       <div class="tab" data-tab="products">Products</div>
       <div class="tab" data-tab="orders">Orders</div>
+      <div class="tab" data-tab="analytics">ডেটা অ্যানালাইসিস</div>
       <div class="tab" data-tab="offers">Offers</div>
       <div class="tab" data-tab="banner">ঘোষণা বার</div>
       <div class="tab" data-tab="reviews">রিভিউ</div>
@@ -316,6 +325,31 @@
         <div class="card"><h3 style="margin-top:0">স্টক কম</h3><div id="lowStock" class="small">লোড হচ্ছে...</div></div>
       </div>
       <p class="small">বিক্রির হিসাবে বাতিল (Cancelled) অর্ডার ধরা হয় না।</p>
+    </div>
+
+    <div id="tab-analytics" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">ডেটা অ্যানালাইসিস</h3>
+        <p class="small">কোন দিন কত বিক্রি হয়েছে, কী বিক্রি হয়েছে, আর কাস্টমাররা কোন প্রোডাক্ট বেশি সার্চ করেছে — সব এক জায়গায়। বিক্রির হিসাবে বাতিল (Cancelled) অর্ডার ধরা হয় না। সার্চের ডেটা আজ থেকে জমা হচ্ছে, আগের সার্চের হিসাব নেই। শুধু মোট সংখ্যা রাখা হয় — কারো ব্যক্তিগত তথ্য (নাম/ফোন/IP) রাখা হয় না।</p>
+        <div class="an-tools">
+          <button type="button" class="chip on" data-an-days="7">শেষ ৭ দিন</button>
+          <button type="button" class="chip" data-an-days="30">শেষ ৩০ দিন</button>
+          <button type="button" class="secondary" id="anRefresh">↻ রিফ্রেশ</button>
+          <span class="small" id="anMsg"></span>
+        </div>
+      </div>
+      <div class="kpis" id="anKpis"></div>
+      <div class="card"><h3 style="margin-top:0" id="anDailyTitle">দিন অনুযায়ী বিক্রি</h3><div id="anDaily"></div></div>
+      <div class="two">
+        <div class="card"><h3 style="margin-top:0">সবচেয়ে বেশি বিক্রি হওয়া প্রোডাক্ট</h3><div id="anTopSold" class="small">লোড হচ্ছে...</div></div>
+        <div class="card"><h3 style="margin-top:0">অর্ডারের অবস্থা (Status)</h3><div id="anStatus" class="small">লোড হচ্ছে...</div></div>
+      </div>
+      <div class="card"><h3 style="margin-top:0">সাম্প্রতিক বিক্রি</h3><div id="anRecent" class="small">লোড হচ্ছে...</div></div>
+      <div class="two">
+        <div class="card"><h3 style="margin-top:0">সবচেয়ে বেশি সার্চ করা শব্দ</h3><div id="anQueries" class="small">লোড হচ্ছে...</div></div>
+        <div class="card"><h3 style="margin-top:0">সার্চে বেশি দেখা প্রোডাক্ট</h3><div id="anTopSearch" class="small">লোড হচ্ছে...</div></div>
+      </div>
+      <div class="card"><h3 style="margin-top:0">দিন অনুযায়ী সার্চ</h3><div id="anSearchDaily" class="small">লোড হচ্ছে...</div></div>
     </div>
 
     <div id="tab-products" class="hidden">
@@ -630,6 +664,7 @@ document.querySelectorAll('.tab').forEach(t => {
     document.getElementById('tab-dash').classList.toggle('hidden', t.dataset.tab !== 'dash');
     document.getElementById('tab-products').classList.toggle('hidden', t.dataset.tab !== 'products');
     document.getElementById('tab-orders').classList.toggle('hidden', t.dataset.tab !== 'orders');
+    document.getElementById('tab-analytics').classList.toggle('hidden', t.dataset.tab !== 'analytics');
     document.getElementById('tab-offers').classList.toggle('hidden', t.dataset.tab !== 'offers');
     document.getElementById('tab-banner').classList.toggle('hidden', t.dataset.tab !== 'banner');
     document.getElementById('tab-reviews').classList.toggle('hidden', t.dataset.tab !== 'reviews');
@@ -637,6 +672,7 @@ document.querySelectorAll('.tab').forEach(t => {
     document.getElementById('tab-settings').classList.toggle('hidden', t.dataset.tab !== 'settings');
     document.getElementById('tab-ai').classList.toggle('hidden', t.dataset.tab !== 'ai');
     if(t.dataset.tab === 'combo') renderComboList();
+    if(t.dataset.tab === 'analytics') loadAnalytics();
   });
 });
 
@@ -886,7 +922,7 @@ async function loadOrders(){
   const { data, error } = await sb.from('orders').select('*').order('created_at', { ascending: false });
   const body = document.getElementById('ordersBody');
   if(error){ body.innerHTML = '<tr><td colspan="9">Error: '+esc(error.message)+'</td></tr>'; return; }
-  allOrders = data; fillMonths(); renderChips(); renderOrders(); renderDash();
+  allOrders = data; fillMonths(); renderChips(); renderOrders(); renderDash(); if(document.getElementById('anKpis')) renderAnalytics();
 }
 
 const monthKey = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0'); };
@@ -1681,6 +1717,135 @@ function askCancelReason(){
     };
   });
 }
+// ---------- DATA ANALYTICS ----------
+let AN_DAYS = 7, AN_SEARCH = null;
+function anDayKey(d){ const x = new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
+/* Pure aggregation (testable): daily orders/revenue, status breakdown,
+   top sold products, recent sold items. Cancelled excluded from revenue. */
+function salesAnalytics(orders, days, now){
+  orders = Array.isArray(orders) ? orders : [];
+  days = days === 30 ? 30 : 7;
+  const end = now ? new Date(now) : new Date(); end.setHours(0,0,0,0);
+  const buckets = [], byDay = {};
+  for(let i = days - 1; i >= 0; i--){
+    const d = new Date(end); d.setDate(d.getDate() - i);
+    const b = { date: anDayKey(d), orders: 0, revenue: 0, cancelled: 0, delivered: 0 };
+    buckets.push(b); byDay[b.date] = b;
+  }
+  const since = buckets[0].date;
+  const status = {}, tally = {}, recent = [];
+  let totOrders = 0, totRevenue = 0, totCancelled = 0, deliveredRevenue = 0;
+  orders.forEach(o => {
+    if(!o || !o.created_at) return;
+    const dk = anDayKey(o.created_at);
+    if(dk < since || dk > buckets[buckets.length-1].date) return;
+    const st = String(o.status || 'new'), total = Number(o.total) || 0;
+    const sb = status[st] = status[st] || { status: st, count: 0, revenue: 0 };
+    sb.count++; if(st !== 'cancelled') sb.revenue += total;
+    const b = byDay[dk];
+    if(st === 'cancelled'){ b.cancelled++; totCancelled++; return; }
+    b.orders++; b.revenue += total; totOrders++; totRevenue += total;
+    if(st === 'delivered'){ b.delivered++; deliveredRevenue += total; }
+    (Array.isArray(o.items) ? o.items : []).forEach(it => {
+      if(!it) return;
+      const name = String(it.name || it.id || '—'), qty = Number(it.qty) || 1;
+      const t = tally[name] = tally[name] || { name, id: it.id || '', qty: 0, revenue: 0 };
+      t.qty += qty; t.revenue += (Number(it.price) || 0) * qty;
+      recent.push({ date: dk, at: o.created_at, name, size: it.size || '', qty,
+        revenue: (Number(it.price) || 0) * qty, status: st, order: o.order_number || '' });
+    });
+  });
+  recent.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  return { days, daily: buckets, status: Object.values(status).sort((a, b) => b.count - a.count),
+    top: Object.values(tally).sort((a, b) => b.qty - a.qty || b.revenue - a.revenue).slice(0, 10),
+    recent: recent.slice(0, 15),
+    totals: { orders: totOrders, revenue: totRevenue, cancelled: totCancelled,
+      deliveredRevenue, avg: totOrders ? Math.round(totRevenue / totOrders) : 0 } };
+}
+window.__glSalesAnalytics = salesAnalytics;
+function anBar(label, value, max, right){
+  const pct = max > 0 ? Math.max(2, Math.round(value / max * 100)) : 0;
+  return `<div class="an-row"><span class="an-lbl" title="${esc(label)}">${esc(label)}</span>` +
+    `<span class="an-track"><span class="an-fill" style="width:${pct}%"></span></span>` +
+    `<span class="an-val">${esc(right)}</span></div>`;
+}
+function renderAnalytics(){
+  const kpis = document.getElementById('anKpis'); if(!kpis) return;
+  const a = salesAnalytics(allOrders, AN_DAYS);
+  const sd = AN_SEARCH && Array.isArray(AN_SEARCH.daily) ? AN_SEARCH.daily.slice(-AN_DAYS) : [];
+  const searches = sd.reduce((s, d) => s + (d.searches || 0), 0);
+  const views = sd.reduce((s, d) => s + (d.views || 0) + (d.clicks || 0), 0);
+  kpis.innerHTML = `
+    <div class="kpi"><span>অর্ডার (শেষ ${AN_DAYS} দিন)</span><b>${a.totals.orders}</b><small>বাতিল: ${a.totals.cancelled} টি</small></div>
+    <div class="kpi"><span>মোট বিক্রি</span><b>${tk(a.totals.revenue)}</b><small>Delivered: ${tk(a.totals.deliveredRevenue)}</small></div>
+    <div class="kpi"><span>গড় অর্ডার</span><b>${tk(a.totals.avg)}</b><small>প্রতি অর্ডারে</small></div>
+    <div class="kpi"><span>সার্চ (শেষ ${AN_DAYS} দিন)</span><b>${searches}</b><small>প্রোডাক্ট দেখা/ক্লিক: ${views}</small></div>`;
+  document.getElementById('anDailyTitle').textContent = `দিন অনুযায়ী বিক্রি (শেষ ${AN_DAYS} দিন)`;
+  const mx = Math.max(1, ...a.daily.map(d => d.revenue));
+  document.getElementById('anDaily').innerHTML =
+    `<div class="chart7 an-chart">${a.daily.map(d => `<div class="col"><div class="n">${d.orders || ''}</div><div class="bar" style="height:${Math.max(2, Math.round(d.revenue / mx * 85))}%" title="${d.date}: ${d.orders} অর্ডার, ${tk(d.revenue)}"></div><div class="d">${d.date.slice(8)}/${d.date.slice(5,7)}</div></div>`).join('')}</div>` +
+    `<div class="tscroll"><table><thead><tr><th>তারিখ</th><th>অর্ডার</th><th>বিক্রি</th><th>Delivered</th><th>বাতিল</th></tr></thead><tbody>` +
+    a.daily.slice().reverse().map(d => `<tr><td>${d.date}</td><td>${d.orders}</td><td>${tk(d.revenue)}</td><td>${d.delivered}</td><td>${d.cancelled}</td></tr>`).join('') +
+    `</tbody></table></div>`;
+  const topMx = Math.max(1, ...a.top.map(t => t.qty));
+  document.getElementById('anTopSold').innerHTML = a.top.length
+    ? a.top.map(t => anBar(t.name, t.qty, topMx, `${t.qty} পিস · ${tk(t.revenue)}`)).join('')
+    : 'এই সময়ে কোনো বিক্রি নেই।';
+  const stMx = Math.max(1, ...a.status.map(s => s.count));
+  const stLbl = { new:'New', confirmed:'Confirmed', processing:'Processing', shipped:'Shipped', delivered:'Delivered', cancelled:'Cancelled' };
+  document.getElementById('anStatus').innerHTML = a.status.length
+    ? a.status.map(s => anBar(stLbl[s.status] || s.status, s.count, stMx, `${s.count} টি · ${tk(s.revenue)}`)).join('')
+    : 'এই সময়ে কোনো অর্ডার নেই।';
+  document.getElementById('anRecent').innerHTML = a.recent.length
+    ? a.recent.map(r => `<div class="rowl"><span>${esc(r.date)} · ${esc(r.name)}${r.size && r.size !== 'Free' ? ' ('+esc(r.size)+')' : ''} ×${r.qty}</span><span>${tk(r.revenue)} <span class="pill ${esc(r.status)}">${esc(stLbl[r.status] || r.status)}</span></span></div>`).join('')
+    : 'এখনো কোনো বিক্রি নেই।';
+  renderSearchAnalytics();
+}
+function renderSearchAnalytics(){
+  const qBox = document.getElementById('anQueries'); if(!qBox) return;
+  const empty = 'এখনো সার্চের ডেটা জমা হয়নি। আজ থেকে কাস্টমার সার্চ করলেই এখানে দেখা যাবে।';
+  if(!AN_SEARCH){ qBox.textContent = 'লোড হচ্ছে...'; return; }
+  const key = AN_DAYS === 30 ? 'last30' : 'last7';
+  const qs = (AN_SEARCH.queries || []).filter(x => x[key] > 0).sort((a, b) => b[key] - a[key]).slice(0, 15);
+  const qMx = Math.max(1, ...qs.map(x => x[key]));
+  qBox.innerHTML = qs.length
+    ? qs.map(x => anBar(x.q, x[key], qMx, `${x[key]} বার`)).join('') +
+      `<p class="small" style="margin:.5rem 0 0">সব মিলিয়ে (শুরু থেকে) সবচেয়ে বেশি: ${esc((AN_SEARCH.queries[0] || {}).q || '—')} (${(AN_SEARCH.queries[0] || {}).total || 0} বার)</p>`
+    : empty;
+  const ps = (AN_SEARCH.products || []).filter(x => x[key] > 0).sort((a, b) => b[key] - a[key]).slice(0, 15);
+  const pMx = Math.max(1, ...ps.map(x => x[key]));
+  document.getElementById('anTopSearch').innerHTML = ps.length
+    ? ps.map(x => anBar(x.name || x.id, x[key], pMx, `${x[key]} বার · ক্লিক ${x.clicks} / দেখা ${x.views}`)).join('')
+    : empty;
+  const sd = (AN_SEARCH.daily || []).slice(-AN_DAYS);
+  const sMx = Math.max(1, ...sd.map(d => d.searches));
+  document.getElementById('anSearchDaily').innerHTML = sd.some(d => d.searches || d.clicks || d.views)
+    ? `<div class="chart7 an-chart">${sd.map(d => `<div class="col"><div class="n">${d.searches || ''}</div><div class="bar" style="height:${Math.max(2, Math.round(d.searches / sMx * 85))}%" title="${d.date}: সার্চ ${d.searches}, ক্লিক ${d.clicks}, দেখা ${d.views}"></div><div class="d">${d.date.slice(8)}/${d.date.slice(5,7)}</div></div>`).join('')}</div>`
+    : empty;
+}
+async function loadSearchAnalytics(){
+  const msg = document.getElementById('anMsg');
+  try {
+    const r = await fetch('/api/admin/analytics', { headers: await aiAuthHeaders() });
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    AN_SEARCH = j;
+    if(msg) msg.textContent = j.kvBound === false ? 'সার্চ ডেটা রাখার storage (KV) এখনো চালু হয়নি।' : '';
+  } catch (e) {
+    AN_SEARCH = { queries: [], products: [], daily: [] };
+    if(msg) msg.textContent = 'সার্চ ডেটা লোড করা যায়নি (' + e.message + ')। বিক্রির হিসাব ঠিক আছে।';
+  }
+  renderAnalytics();
+}
+function loadAnalytics(){ renderAnalytics(); loadSearchAnalytics(); }
+document.querySelectorAll('[data-an-days]').forEach(b => b.addEventListener('click', () => {
+  AN_DAYS = parseInt(b.dataset.anDays, 10) === 30 ? 30 : 7;
+  document.querySelectorAll('[data-an-days]').forEach(x => x.classList.toggle('on', x === b));
+  renderAnalytics();
+}));
+const anRefreshBtn = document.getElementById('anRefresh');
+if(anRefreshBtn) anRefreshBtn.addEventListener('click', loadAnalytics);
+
 function renderDash(){
   const kp = document.getElementById('kpis'); if(!kp) return;
   const live = allOrders.filter(o => o.status !== 'cancelled');

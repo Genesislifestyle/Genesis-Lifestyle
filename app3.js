@@ -27,7 +27,7 @@ function route(keep,forceHash){const raw=forceHash!==undefined?forceHash:locatio
  if(r==='product'&&sel.id!==a)sel={id:a};let t,html;
  if(V[r])[t,html]=V[r](r==='shop'?q:a);else if(PG[r]){t=PG[r][0]+' | Genesis Lifestyle';html=`<section class="w"><h1>${PG[r][0]}</h1>${PG[r][1].map(([x,y])=>`<h2>${x}</h2><p>${mk(typeof y==='function'?y():y)}</p>`).join('')}</section>`;if(r==='about')html+=`<section class="w"><h2>আমাদের শোরুম দেখুন</h2>${vid()}</section>`}else if(r&&raw.startsWith('#/'))[t,html]=V.nf();else[t,html]=V['']();
  document.title=t;document.body.dataset.route=r||'home';$('#main').innerHTML=html;if(!keep&&(raw||'#/')!==window.__lpx){window.__lpx=raw||'#/';px('PageView');if(r==='product'){const pp=P.find(x=>x.id===a);if(pp)px('ViewContent',{content_ids:[pp.id],content_name:pp.n,content_type:'product',value:pp.p,currency:'BDT'})}if(r==='checkout'&&cart.length)px('InitiateCheckout',{value:tot().net,currency:'BDT',num_items:cart.reduce((x,i)=>x+i.q,0),content_type:'product',content_ids:cart.map(i=>i.id)})}heroInit();rvAuto();if(r==='track')trkInit();if(r==='done')doneLive();const so=$('#so');if(so)so.value=q.get('sort')||'new';if(!keep)window.scrollTo(0,0);$('#dr').hidden=true;
- $('#dn').innerHTML=`<a href="#/">Home</a><div class="dd"><button class="tb" data-a="ddtoggle" aria-expanded="false">Categories ▾</button><div class="ddm" hidden>${SHOPNAV.map(n=>`<a href="${n[1]}">${n[0]}</a>`).join('')}</div></div><form id="sf2" class="dsf" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="sq2" type="search" placeholder="Search products" aria-label="Search products"></form><a href="#/track">Track order</a><a href="#/contact">Contact</a><a href="#/about">About</a><a href="#/faq">FAQ</a>`;
+ $('#dn').innerHTML=`<a href="#/">Home</a><div class="dd"><button class="tb" data-a="ddtoggle" aria-expanded="false">Categories ▾</button><div class="ddm" hidden>${SHOPNAV.map(n=>`<a href="${n[1]}">${n[0]}</a>`).join('')}</div></div><form id="sf2" class="dsf" role="search"><input id="sq2" type="search" placeholder="Search products" aria-label="Search products" autocomplete="off"><button class="dsgo" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></form><a href="#/track">Track order</a><a href="#/contact">Contact</a><a href="#/about">About</a><a href="#/faq">FAQ</a>`;
  $('#dm').innerHTML='<button class="tb" data-a="menu">Close</button><a href="#/">Home</a><button class="tb mcat" data-a="mdcat" aria-expanded="false"><span>Categories</span><i aria-hidden="true">▾</i></button><div class="mcl" hidden>'+SHOPNAV.map(n=>`<a class="sub" href="${n[1]}">${n[0]}</a>`).join('')+'</div>'+'<a href="#/track">Track order</a><a href="#/contact">Contact</a><a href="#/about">About</a><a href="#/faq">FAQ</a>'
  try{if(location.hash!==raw)location.hash=raw}catch(e){}}
 function goTo(h){try{location.hash=h}catch(e){}route(false,h)}
@@ -155,6 +155,27 @@ function sugMatch(q,limit){
     .slice(0,limit||8).map(function(x){return x.p});
 }
 function interests(){try{var v=JSON.parse(localStorage.getItem('gl_cs_interests')||'null');if(v&&typeof v==='object')return{searches:Array.isArray(v.searches)?v.searches:[],viewed:v.viewed&&typeof v.viewed==='object'?v.viewed:{},cats:v.cats&&typeof v.cats==='object'?v.cats:{}}}catch(e){}return{searches:[],viewed:{},cats:{}}}
+/* aggregate analytics tracking: counts only, deduped per browser session */
+var tracked={};
+try{tracked=JSON.parse(sessionStorage.getItem('gl_tracked')||'{}')||{}}catch(e){tracked={}}
+function track(type,data){
+  try{
+    var key=type+':'+((data&&(data.productId||data.q))||'').toString().toLowerCase();
+    if(tracked[key])return; tracked[key]=1;
+    try{sessionStorage.setItem('gl_tracked',JSON.stringify(tracked))}catch(e){}
+    var payload=JSON.stringify(Object.assign({type:type},data||{}));
+    if(navigator.sendBeacon&&navigator.sendBeacon('/api/track',new Blob([payload],{type:'text/plain'})))return;
+    fetch('/api/track',{method:'POST',headers:{'content-type':'application/json'},body:payload,keepalive:true}).catch(function(){});
+  }catch(e){}
+}
+window.__glTrack=track;
+function trackView(){
+  var m=/^#\/product\/([^?]+)/.exec(location.hash||'');
+  if(!m)return;
+  var id=decodeURIComponent(m[1]),p=P.find(function(x){return x.id===id});
+  if(p)track('view',{productId:p.id,name:p.n});
+}
+addEventListener('hashchange',trackView);
 function smartSuggest(q,exact,limit){
   /* "AI suggestion": score every product by visitor interest + relatedness to query matches */
   var it=interests(),seen={},out=[];
@@ -210,7 +231,7 @@ function itemHTML(p){
   var th=img?'<span class="sug-th"><img src="'+esc(img)+'" alt="" loading="lazy"></span>'
     :'<span class="sug-th" style="background:'+esc(COL[(p.cols||[])[0]]||'#eee7d4')+'">'+esc(p.id)+'</span>';
   var oos=inStock(p)?'':'<span class="sug-oos">স্টক নেই</span>';
-  return '<a class="sug-it" role="option" href="#/product/'+encodeURIComponent(p.id)+'">'+th+
+  return '<a class="sug-it" role="option" data-pid="'+esc(p.id)+'" href="#/product/'+encodeURIComponent(p.id)+'">'+th+
     '<span class="sug-tx"><b>'+esc(p.n)+'</b><small>'+esc(p.c)+' · '+esc(p.id)+(oos?' · ':'')+oos+'</small></span>'+
     '<span class="sug-pr">'+M(p.p)+(p.old&&p.old>p.p?'<s>'+M(p.old)+'</s>':'')+'</span></a>';
 }
@@ -269,9 +290,22 @@ document.addEventListener('mousedown',function(e){
 document.addEventListener('click',function(e){
   var clr=e.target.closest&&e.target.closest('[data-sug-clear]');
   if(clr){e.preventDefault();try{var it=interests();it.searches=[];localStorage.setItem('gl_cs_interests',JSON.stringify(it))}catch(x){}render();return}
-  if(box&&box.contains(e.target)&&e.target.closest('.sug-it'))close();
+  var sugIt=box&&box.contains(e.target)&&e.target.closest('.sug-it');
+  if(sugIt){
+    var pid=sugIt.getAttribute('data-pid'),q=cur?cur.value.trim():'';
+    if(pid){var pp=P.find(function(x){return x.id===pid});track('search_click',{productId:pid,name:pp?pp.n:'',q:q});}
+    else{var hm=/[?&]q=([^&]+)/.exec(sugIt.getAttribute('href')||'');if(hm)track('search',{q:decodeURIComponent(hm[1])});}
+    close();
+  }
 });
-document.addEventListener('submit',function(e){if(e.target.id==='sf'||e.target.id==='sf2')close()});
+document.addEventListener('submit',function(e){
+  if(e.target.id==='sf'||e.target.id==='sf2'){
+    var inp=document.getElementById(e.target.id==='sf'?'sq':'sq2');
+    if(inp&&inp.value.trim())track('search',{q:inp.value.trim()});
+    close();
+  }
+});
+trackView();
 addEventListener('hashchange',close);
 addEventListener('resize',place);
 document.addEventListener('scroll',place,true);

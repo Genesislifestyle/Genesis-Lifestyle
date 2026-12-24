@@ -18,6 +18,7 @@ export default {
     const u = new URL(req.url);
     try {
       if (u.pathname.startsWith('/api/ai/')) return await handleAi(req, env, u);
+      if (u.pathname === '/api/track' || u.pathname === '/api/admin/analytics') return await handleAnalytics(req, env, u);
       if (u.pathname === '/sitemap.xml') return await sitemap(req, env);
       const m = u.pathname.match(/^\/p\/([A-Za-z0-9_-]+)\/?$/);
       if (m) return await productPage(req, env, m[1]);
@@ -733,7 +734,7 @@ function queryIntent(q) {
   const size = sizeM ? sizeM[1].toUpperCase() : '';
   const wantsProducts = cats.length > 0 || colours.length > 0 || maxPrice > 0 ||
     /(ki ki|কী কী|show|dekha|দেখা|suggest|recommend|ase|ache|আছে|available|collection|কালেকশন|kinte|কিনতে|order|অর্ডার|price|dam|দাম)/.test(t);
-  const tokens = t.replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/)
+  const tokens = t.replace(/[^\p{L}\p{M}\p{N}\s-]/gu, ' ').split(/\s+/)
     .filter(w => w.length >= 3 && !['ki', 'ase', 'ache', 'dam', 'koto', 'the', 'for', 'and', 'আছে', 'কত'].includes(w));
   return { cats, colours, maxPrice, size, wantsProducts, tokens };
 }
@@ -881,6 +882,139 @@ async function placeOrder(summary) {
       notes: 'Payment: Cash on delivery | Order via Customer Support chat' }) });
   if (!r.ok) throw new Error('order_insert_' + r.status);
   return no;
+}
+
+/* ---------- search / product analytics (aggregate only, no personal data) ----------
+   POST /api/track {type:'search',q} | {type:'search_click'|'view',productId,name,q?}
+   GET  /api/admin/analytics (admin JWT) -> top searches / products / daily counts.
+   Stored as one aggregate JSON blob in KV key 'analytics_v1': counters per
+   normalized query and per product, daily buckets (Asia/Dhaka). No IP, no
+   user id, no free text beyond the search term itself. */
+const ANALYTICS_KEY = 'analytics_v1';
+function dhakaDay(now) {
+  const t = now ? new Date(now) : new Date();
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
+  } catch (e) {
+    const d = new Date(t.getTime() + 6 * 3600e3);
+    return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+  }
+}
+function normAnalyticsQuery(q) {
+  let s = String(q == null ? '' : q).toLowerCase().replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/[^\p{L}\p{M}\p{N}\s-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).trim();
+  if (s.length < 2) return '';
+  if (/https?|www\.|@/.test(String(q || '').toLowerCase())) return '';       // no URLs / emails
+  if ((s.match(/\d/g) || []).length >= 7) return '';                          // no phone numbers
+  return s;
+}
+function cleanTrackEvent(body) {
+  if (!body || typeof body !== 'object') return null;
+  const type = String(body.type || '');
+  if (type === 'search') {
+    const q = normAnalyticsQuery(body.q);
+    return q ? { type, q } : null;
+  }
+  if (type === 'search_click' || type === 'view') {
+    const id = String(body.productId || '').trim();
+    if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) return null;
+    const name = String(body.name || '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+    return { type, productId: id, name, q: normAnalyticsQuery(body.q) };
+  }
+  return null;
+}
+function emptyAnalytics() { return { startedAt: new Date().toISOString(), queries: {}, products: {}, daily: {} }; }
+function pruneAnalytics(a, today, protectQ, protectP) {
+  const cut = new Date(today + 'T00:00:00Z').getTime() - 90 * 864e5;
+  for (const d of Object.keys(a.daily)) if (new Date(d + 'T00:00:00Z').getTime() < cut) delete a.daily[d];
+  const pruneMap = (m, max, protect) => {
+    const keys = Object.keys(m).filter(k => k !== protect);
+    if (Object.keys(m).length <= max) return;
+    keys.sort((x, y) => String(m[x].last || '').localeCompare(String(m[y].last || '')) ||
+      (m[x].total || 0) - (m[y].total || 0));
+    keys.slice(0, Object.keys(m).length - max).forEach(k => delete m[k]);
+  };
+  pruneMap(a.queries, 500, protectQ); pruneMap(a.products, 500, protectP);
+  for (const m of [a.queries, a.products]) for (const k of Object.keys(m)) {
+    const days = m[k].days || {};
+    for (const d of Object.keys(days)) if (new Date(d + 'T00:00:00Z').getTime() < cut) delete days[d];
+  }
+  return a;
+}
+function applyTrack(a, ev, today) {
+  a = a && typeof a === 'object' ? a : emptyAnalytics();
+  a.queries = a.queries || {}; a.products = a.products || {}; a.daily = a.daily || {};
+  if (!a.startedAt) a.startedAt = new Date().toISOString();
+  const day = a.daily[today] = a.daily[today] || { searches: 0, clicks: 0, views: 0 };
+  if (ev.type === 'search') {
+    const q = ev.q;
+    const e = a.queries[q] = a.queries[q] || { q, total: 0, days: {} };
+    e.total++; e.last = today; e.days[today] = (e.days[today] || 0) + 1;
+    day.searches++;
+  }
+  if (ev.type === 'search_click' || ev.type === 'view') {
+    const e = a.products[ev.productId] = a.products[ev.productId] ||
+      { id: ev.productId, name: '', clicks: 0, views: 0, total: 0, days: {} };
+    if (ev.name) e.name = ev.name;
+    if (ev.type === 'search_click') { e.clicks++; day.clicks++; } else { e.views++; day.views++; }
+    e.total = e.clicks + e.views; e.last = today; e.days[today] = (e.days[today] || 0) + 1;
+  }
+  return pruneAnalytics(a, today, ev.type === 'search' ? ev.q : null, ev.productId || null);
+}
+function analyticsSummary(a, today) {
+  a = a && typeof a === 'object' ? a : emptyAnalytics();
+  const sumDays = (days, n) => {
+    const cut = new Date(today + 'T00:00:00Z').getTime() - (n - 1) * 864e5;
+    return Object.entries(days || {}).reduce((s, [d, v]) =>
+      s + (new Date(d + 'T00:00:00Z').getTime() >= cut ? (Number(v) || 0) : 0), 0);
+  };
+  const queries = Object.values(a.queries || {})
+    .map(e => ({ q: e.q, total: e.total || 0, last7: sumDays(e.days, 7), last30: sumDays(e.days, 30), last: e.last || '' }))
+    .sort((x, y) => y.total - x.total).slice(0, 30);
+  const products = Object.values(a.products || {})
+    .map(e => ({ id: e.id, name: e.name || e.id, clicks: e.clicks || 0, views: e.views || 0,
+      total: (e.clicks || 0) + (e.views || 0), last7: sumDays(e.days, 7), last30: sumDays(e.days, 30), last: e.last || '' }))
+    .sort((x, y) => y.total - x.total).slice(0, 30);
+  const daily = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = dhakaDay(Date.now() - i * 864e5);
+    const v = (a.daily || {})[d] || {};
+    daily.push({ date: d, searches: v.searches || 0, clicks: v.clicks || 0, views: v.views || 0 });
+  }
+  const totals = daily.reduce((t, d) => ({ searches: t.searches + d.searches, clicks: t.clicks + d.clicks, views: t.views + d.views }),
+    { searches: 0, clicks: 0, views: 0 });
+  return { startedAt: a.startedAt || null, queries, products, daily, totals30: totals,
+    totalsAll: { searches: queries.reduce((s, e) => s + e.total, 0),
+      products: products.reduce((s, e) => s + e.total, 0) } };
+}
+async function loadAnalytics(env) {
+  if (!env || !env.AI_KV) return null;
+  try { const raw = await env.AI_KV.get(ANALYTICS_KEY); return raw ? JSON.parse(raw) : emptyAnalytics(); }
+  catch (e) { return emptyAnalytics(); }
+}
+async function handleAnalytics(req, env, u) {
+  const path = u.pathname;
+  if (path === '/api/track' && req.method === 'POST') {
+    if (!sameOrigin(req)) return jres({ error: 'bad_origin' }, 403);
+    if (!rateOk(req, 'track', 120, 600000)) return jres({ ok: false, error: 'rate_limited' }, 429);
+    let body; try { body = await readJson(req, 2000); } catch (e) { return jres({ ok: false }, 400); }
+    const ev = cleanTrackEvent(body);
+    if (!ev) return jres({ ok: false, ignored: true });
+    if (!env || !env.AI_KV) return jres({ ok: false, kvBound: false });
+    try {
+      const a = applyTrack(await loadAnalytics(env), ev, dhakaDay());
+      await env.AI_KV.put(ANALYTICS_KEY, JSON.stringify(a));
+      return jres({ ok: true });
+    } catch (e) { return jres({ ok: false }); }
+  }
+  if (path === '/api/admin/analytics' && req.method === 'GET') {
+    if (!rateOk(req, 'analytics', 60, 600000)) return jres({ error: 'rate_limited' }, 429);
+    const user = await verifyAdmin(req, env);
+    if (!user) return jres({ error: 'unauthorized' }, 401);
+    if (!env || !env.AI_KV) return jres({ ok: false, kvBound: false, ...analyticsSummary(null, dhakaDay()) });
+    return jres({ ok: true, kvBound: true, ...analyticsSummary(await loadAnalytics(env), dhakaDay()) });
+  }
+  return jres({ error: 'not_found' }, 404);
 }
 
 async function handleAi(req, env, u) {
@@ -1148,4 +1282,4 @@ async function handleAi(req, env, u) {
 
   return jres({ error: 'not_found' }, 404);
 }
-export const _aiTest = { cleanAiCfg, cleanSiteCfg, buildContext, systemPrompt, computeOrder, safeBaseUrl, handleAi, callProvider, scrubSecret, filterGeminiModels, sortGeminiModels, geminiCandidates, isKeyInvalidError, isModelError, isQuotaError, autoSelectGeminiModel, callGeminiWithFallback, recordAiError, GEMINI_PREFERRED, AI_MODELS, cleanKeyEntry, publicKeyEntry, entryUsable, poolReady, loadKeyPool, callWithPool, cleanInterests, interestsText, isTransientError, queryIntent, matchProducts, parseProductsBlock, productCard, AI_DEF };
+export const _aiTest = { cleanAiCfg, cleanSiteCfg, buildContext, systemPrompt, computeOrder, safeBaseUrl, handleAi, callProvider, scrubSecret, filterGeminiModels, sortGeminiModels, geminiCandidates, isKeyInvalidError, isModelError, isQuotaError, autoSelectGeminiModel, callGeminiWithFallback, recordAiError, GEMINI_PREFERRED, AI_MODELS, cleanKeyEntry, publicKeyEntry, entryUsable, poolReady, loadKeyPool, callWithPool, cleanInterests, interestsText, isTransientError, handleAnalytics, cleanTrackEvent, applyTrack, analyticsSummary, normAnalyticsQuery, dhakaDay, queryIntent, matchProducts, parseProductsBlock, productCard, AI_DEF };
