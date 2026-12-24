@@ -156,7 +156,7 @@ const wa=t=>`https://wa.me/${CFG.wa}?text=${encodeURIComponent(t)}`;
 const NAV=[['Home','#/'],['About','#/about'],['Contact','#/contact']];
 const SHOPNAV=[['All Products','#/shop'],['New Arrivals','#/shop?cat=new'],...CATS.map(c=>[c,'#/shop?cat='+c])];
 const CATCOVER={Pants:'images/cover-pants-2.jpg'};
-const tile=(p,c)=>(p.imgs||p.img)?`<div class="ph"><img src="${(p.imgs?p.imgs[0]:p.img)}" alt="${p.n}" loading="lazy"></div>`:`<div class="ph" style="background:${COL[c||p.cols[0]]}"><span>${p.c}<br>Photo to be added</span></div>`;
+const tile=(p,c)=>(p.imgs||p.img)?`<div class="ph"><img src="${(p.imgs?p.imgs[0]:p.img)}" alt="${p.n} — ${p.c} for men, Genesis Lifestyle Bogura" loading="lazy"></div>`:`<div class="ph" style="background:${COL[c||p.cols[0]]}"><span>${p.c}<br>Photo to be added</span></div>`;
 const SHOW_LOW_STOCK=false; /* true করলে কম স্টকে 'মাত্র N পিস বাকি' দেখাবে */
 /* Bengali search synonyms + colour detection + empty-search helper */
 const SYN={'পাঞ্জাবি':'panjabi','পাঞ্জাবী':'panjabi','শার্ট':'shirt','প্যান্ট':'pants','পোলো':'polo','টি-শার্ট':'t-shirt','টিশার্ট':'t-shirt','ওয়ালেট':'wallet','ওয়ালেট':'wallet','জিন্স':'jeans','সোয়েটশার্ট':'sweatshirt','কার্গো':'cargo','শীত':'winter','কালো':'black','সাদা':'white','নীল':'blue','সবুজ':'green','লাল':'red','খয়েরি':'brown','ধূসর':'grey','মেরুন':'maroon','অলিভ':'olive','ক্রিম':'cream','হলুদ':'yellow','গোলাপি':'pink','বেগুনি':'purple','punjabi':'panjabi','panjabee':'panjabi','tshirt':'t-shirt','ti-shirt':'t-shirt','walet':'wallet','jins':'jeans','pent':'pants','sart':'shirt','shart':'shirt','polo-shirt':'polo','sweater':'sweatshirt','hoddie':'hoodie'};

@@ -53,6 +53,8 @@ export default {
       else if (u.pathname === '/api/track' || u.pathname === '/api/admin/analytics') res = await handleAnalytics(req, env, u);
       else if (u.pathname === '/api/reviews' || u.pathname === '/api/admin/reviews') res = await handleReviews(req, env, u);
       else if (u.pathname === '/sitemap.xml') res = await sitemap(req, env);
+      else if (/^\/category\/?$/.test(u.pathname)) res = categoryIndex();
+      else if (/^\/category\/[a-z-]+\/?$/.test(u.pathname)) res = await categoryPage(u.pathname.split('/')[2]);
       else {
         const m = u.pathname.match(/^\/p\/([A-Za-z0-9_-]+)\/?$/);
         const im = u.pathname.match(/^\/pi\/([A-Za-z0-9_-]+)\/(\d+)$/);
@@ -74,7 +76,7 @@ function buildProductHtml(html, p, id) {
   const img = imgs[0] || SITE + '/og.jpg';
   const price = Number(p.price) || 0;
   const desc = ((p.description || '').replace(/\s+/g, ' ').trim().slice(0, 180) + (price ? ' | মূল্য ৳' + price : '')).trim() || 'Genesis Lifestyle, বগুড়া';
-  const title = p.name + ' | Genesis Lifestyle';
+  const title = p.name + ' — ৳' + price + ' | ' + (p.category||'Mens Fashion') + ' | Genesis Lifestyle Bogura';
   const url = SITE + '/p/' + id;
   const stock = p.stock && typeof p.stock === 'object' ? Object.values(p.stock) : [];
   const inStock = !stock.length || stock.some(n => Number(n) > 0);
@@ -95,7 +97,9 @@ function buildProductHtml(html, p, id) {
   rep(/<meta property="og:image:height" content="[^"]*">\s*/, '');
   rep(/<meta name="twitter:image" content="[^"]*">/, '<meta name="twitter:image" content="' + esc(img) + '">');
   rep(/<link rel="canonical" href="[^"]*">/, '<link rel="canonical" href="' + url + '">');
-  rep(/<head>/, '<head><script>location.replace(' + JSON.stringify(SITE + '/#/product/' + id).replace(/</g, '\\u003c') + ')</script><script type="application/ld+json">' + ld + '</script>');
+  const bc = JSON.stringify({'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Genesis Lifestyle',item:SITE+'/'},{'@type':'ListItem',position:2,name:p.category||'Shop',item:SITE+'/category/'+catSlug(p.category)},{'@type':'ListItem',position:3,name:p.name,item:url}]}).replace(/</g,'\\u003c');
+  rep(/<meta name="keywords" content="[^"]*">/, '<meta name="keywords" content="' + esc(p.name + ', ' + (p.category||'') + ' bangladesh, mens fashion bogura, genesis lifestyle') + '">');
+  rep(/<head>/, '<head><script>if(!location.hash)location.hash=' + JSON.stringify('#/product/' + id) + '</script><script type="application/ld+json">' + ld + '</script><script type="application/ld+json">' + bc + '</script>');
   return html;
 }
 
@@ -108,14 +112,76 @@ async function productPage(req, env, id) {
   return new Response(out, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } });
 }
 
+
+/* ===== SEO category landing pages (/category/<slug>) =====
+   Server-rendered so Google/Facebook see real content, headings and
+   product links (the shop itself is a hash-routed SPA). */
+const CATS = {
+  'panjabi': { cat: 'Panjabi', en: 'Panjabi for Men', bn: 'পাঞ্জাবি', kw: 'panjabi, punjabi, পাঞ্জাবি, mens panjabi bangladesh, panjabi bogura, eid panjabi' },
+  'shirts': { cat: 'Shirts', en: "Men's Shirts", bn: 'শার্ট', kw: 'mens shirt, formal shirt, casual shirt bangladesh, শার্ট, shirt bogura' },
+  'polos': { cat: 'Polos', en: 'Polo T-shirts for Men', bn: 'পোলো টি-শার্ট', kw: 'polo t-shirt, mens polo bangladesh, পোলো, premium polo' },
+  't-shirts': { cat: 'T-shirts', en: "Men's T-shirts", bn: 'টি-শার্ট', kw: 'mens t-shirt bangladesh, টি-শার্ট, graphic tee' },
+  'pants': { cat: 'Pants', en: 'Pants, Jeans & Cargo for Men', bn: 'প্যান্ট ও জিন্স', kw: 'mens pants, jeans bangladesh, cargo pant, প্যান্ট, জিন্স, gabardine pant' },
+  'winter-collection': { cat: 'Winter Collection', en: "Men's Winter Collection", bn: 'শীতের কালেকশন', kw: 'winter collection men bangladesh, sweatshirt, hoodie, শীতের পোশাক' },
+  'accessories': { cat: 'Accessories', en: "Men's Accessories & Wallets", bn: 'ওয়ালেট ও এক্সেসরিজ', kw: 'mens wallet bangladesh, leather wallet, ওয়ালেট, accessories bogura' }
+};
+const catSlug = c => { const k = Object.keys(CATS).find(k => CATS[k].cat === c); return k || 'panjabi'; };
+function seoHead(title, desc, url, kw, ld) {
+  return '<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<title>' + esc(title) + '</title><meta name="description" content="' + esc(desc) + '"><meta name="keywords" content="' + esc(kw) + '">'
+    + '<meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="' + url + '">'
+    + '<link rel="alternate" hreflang="bn-BD" href="' + url + '"><link rel="alternate" hreflang="en" href="' + url + '"><link rel="alternate" hreflang="x-default" href="' + url + '">'
+    + '<meta name="geo.region" content="BD"><meta name="geo.placename" content="Bogura">'
+    + '<meta property="og:title" content="' + esc(title) + '"><meta property="og:description" content="' + esc(desc) + '"><meta property="og:type" content="website"><meta property="og:site_name" content="Genesis Lifestyle"><meta property="og:locale" content="bn_BD"><meta property="og:url" content="' + url + '"><meta property="og:image" content="' + SITE + '/og.jpg">'
+    + '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' + esc(title) + '"><meta name="twitter:description" content="' + esc(desc) + '"><meta name="twitter:image" content="' + SITE + '/og.jpg">'
+    + '<link rel="icon" href="/images/img-01.png"><script type="application/ld+json">' + ld + '</script>'
+    + '<style>body{font-family:system-ui,"Hind Siliguri",sans-serif;margin:0;background:#F7F7F5;color:#16181D}header,footer{background:#0F0E0C;color:#E9E2D0;padding:1rem}header a,footer a{color:#E2BE6A;text-decoration:none;margin-right:1rem}main{max-width:1120px;margin:auto;padding:1.5rem 1rem}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1rem}.cd{background:#fff;border:1px solid #ddd;border-radius:8px;overflow:hidden;text-decoration:none;color:inherit}.cd img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}.cd div{padding:.6rem}.pr{font-weight:700}.bt{display:inline-block;background:#E2BE6A;color:#14120F;padding:.8rem 1.4rem;border-radius:4px;text-decoration:none;font-weight:600}</style></head><body>'
+    + '<header><a href="/"><b>GENESIS LIFESTYLE</b></a><nav>' + Object.keys(CATS).map(k => '<a href="/category/' + k + '">' + CATS[k].en + '</a>').join('') + '</nav></header>';
+}
+const seoFoot = '<footer><p>Genesis Lifestyle — Police Plaza, 5th Floor, Shop 511–512, Bogura 5800 · WhatsApp <a href="https://wa.me/8801608669888">01608669888</a> · 11 AM–9 PM, Friday closed</p><p><a href="/">Home</a><a href="/#/shop">Shop all</a><a href="https://www.facebook.com/genesislifestylee">Facebook</a></p></footer></body></html>';
+function categoryIndex() {
+  const url = SITE + '/category';
+  const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Mens Fashion Categories — Genesis Lifestyle Bogura', url }).replace(/</g, '\\u003c');
+  const body = '<main><h1>Men\'s Fashion Categories — Genesis Lifestyle Bogura</h1><p>পাঞ্জাবি, শার্ট, পোলো, প্যান্ট ও শীতের কালেকশন। Cash on delivery across Bangladesh.</p><ul>'
+    + Object.keys(CATS).map(k => '<li><a href="/category/' + k + '">' + CATS[k].en + ' — ' + CATS[k].bn + '</a></li>').join('') + '</ul></main>';
+  return new Response(seoHead('Mens Fashion Categories | Genesis Lifestyle Bogura', 'Shop panjabi, shirts, polos, pants and winter collection for men at Genesis Lifestyle, Bogura. COD delivery across Bangladesh.', url, 'mens fashion bogura, genesis lifestyle, panjabi shirt polo bangladesh', ld) + body + seoFoot,
+    { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+}
+async function categoryPage(slug) {
+  const c = CATS[slug];
+  if (!c) return Response.redirect(SITE + '/category', 302);
+  let rows = [];
+  try { rows = await sb('products?category=eq.' + encodeURIComponent(c.cat) + '&select=id,name,price,images,active,description'); } catch (e) { rows = []; }
+  rows = rows.filter(r => r.active !== false && /^[A-Za-z0-9_-]+$/.test(r.id));
+  const url = SITE + '/category/' + slug;
+  const title = c.en + ' in Bangladesh — ' + c.bn + ' | Genesis Lifestyle Bogura';
+  const desc = 'Buy ' + c.en.toLowerCase() + ' online in Bangladesh from Genesis Lifestyle, Bogura. ' + c.bn + ' কালেকশন, cash on delivery সারা দেশে, showroom at Police Plaza Bogura. WhatsApp 01608669888.';
+  const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': [
+    { '@type': 'CollectionPage', name: title, description: desc, url, inLanguage: 'bn-BD', isPartOf: { '@id': SITE + '/#website' } },
+    { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Genesis Lifestyle', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: c.en, item: url }] },
+    { '@type': 'ItemList', numberOfItems: rows.length, itemListElement: rows.map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + '/p/' + r.id, name: r.name })) }
+  ] }).replace(/</g, '\\u003c');
+  const cards = rows.map(r => {
+    const img = (Array.isArray(r.images) && r.images[0]) ? absImg(r.images[0], r.id, 0) : SITE + '/og.jpg';
+    return '<a class="cd" href="/p/' + r.id + '"><img src="' + esc(img) + '" alt="' + esc(r.name + ' — ' + c.en + ', Genesis Lifestyle Bogura') + '" loading="lazy"><div><h3>' + esc(r.name) + '</h3><p class="pr">৳' + (Number(r.price) || 0) + '</p></div></a>';
+  }).join('');
+  const body = '<main><nav aria-label="breadcrumb"><a href="/">Genesis Lifestyle</a> › ' + esc(c.en) + '</nav>'
+    + '<h1>' + esc(c.en) + ' — ' + esc(c.bn) + '</h1><p>' + esc(desc) + '</p>'
+    + '<p><a class="bt" href="/#/shop?cat=' + encodeURIComponent(c.cat) + '">Shop ' + esc(c.en) + ' online →</a></p>'
+    + '<h2>' + esc(c.en) + ' collection (' + rows.length + ' products)</h2><div class="g">' + cards + '</div>'
+    + '<h2>More categories</h2><p>' + Object.keys(CATS).filter(k => k !== slug).map(k => '<a href="/category/' + k + '">' + CATS[k].en + '</a>').join(' · ') + '</p></main>';
+  return new Response(seoHead(title, desc, url, c.kw + ', genesis lifestyle bogura, mens fashion bangladesh', ld) + body + seoFoot,
+    { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=900' } });
+}
+
 async function sitemap(req, env) {
   let rows;
   try { rows = await sb('products?select=id,active'); } catch (e) {
     try { rows = await sb('products?select=id'); } catch (e2) { return env.ASSETS.fetch(req); }
   }
-  const urls = [SITE + '/'].concat(rows.filter(r => r.active !== false && /^[A-Za-z0-9_-]+$/.test(r.id)).map(r => SITE + '/p/' + r.id));
+  const urls = [SITE + '/'].concat(Object.keys(CATS).map(k => SITE + '/category/' + k), rows.filter(r => r.active !== false && /^[A-Za-z0-9_-]+$/.test(r.id)).map(r => SITE + '/p/' + r.id));
   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    urls.map((x, i) => '<url><loc>' + x + '</loc><changefreq>weekly</changefreq><priority>' + (i ? '0.7' : '1.0') + '</priority></url>').join('\n') + '\n</urlset>\n';
+    urls.map((x, i) => '<url><loc>' + x + '</loc><changefreq>weekly</changefreq><priority>' + (i===0?'1.0':x.includes('/category/')?'0.9':'0.7') + '</priority></url>').join('\n') + '\n</urlset>\n';
   return new Response(xml, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
 }
 

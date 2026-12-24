@@ -1,5 +1,9 @@
 User-agent: *
 Allow: /
+Allow: /category/
+Allow: /p/
 Disallow: /admin.html
+Disallow: /api/
+Disallow: /*?q=
 
 Sitemap: https://genesislifestylebd.com/sitemap.xml
