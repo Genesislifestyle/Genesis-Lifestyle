@@ -106,7 +106,7 @@ const AI_DEF = { on: false, provider: 'gemini', model: '', baseUrl: '', name: 'S
 const OLD_AI_NAME = 'Genesis Assistant';
 const OLD_AI_GREETINGS = ['আসসালামু আলাইকুম! আমি Genesis Lifestyle-এর সহকারী। পণ্য, দাম, সাইজ বা অর্ডার নিয়ে জিজ্ঞেস করুন।',
   "Assalamu alaikum! I'm Sajid from Genesis Lifestyle. How can I help you?"];
-const AI_MODELS = { gemini: 'gemini-2.5-flash', grok: 'grok-3-mini', custom: 'gpt-4o-mini' };
+const AI_MODELS = { gemini: 'gemini-3.5-flash-lite', grok: 'grok-3-mini', custom: 'gpt-4o-mini' };
 const AI_BASES = { grok: 'https://api.x.ai/v1', custom: 'https://api.openai.com/v1' };
 const DISTRICTS = ["Bagerhat","Bandarban","Barguna","Barishal","Bhola","Bogura","Brahmanbaria","Chandpur","Chapainawabganj","Chattogram","Chuadanga","Cox's Bazar","Cumilla","Dhaka","Dinajpur","Faridpur","Feni","Gaibandha","Gazipur","Gopalganj","Habiganj","Jamalpur","Jashore","Jhalokati","Jhenaidah","Joypurhat","Khagrachari","Khulna","Kishoreganj","Kurigram","Kushtia","Lakshmipur","Lalmonirhat","Madaripur","Magura","Manikganj","Meherpur","Moulvibazar","Munshiganj","Mymensingh","Naogaon","Narail","Narayanganj","Narsingdi","Natore","Netrokona","Nilphamari","Noakhali","Pabna","Panchagarh","Patuakhali","Pirojpur","Rajbari","Rajshahi","Rangamati","Rangpur","Satkhira","Shariatpur","Sherpur","Sirajganj","Sunamganj","Sylhet","Tangail","Thakurgaon"];
 const SIZES = { 'Winter Collection': ['M','L','XL'], Panjabi: ['M','L','XL'], Polos: ['M','L','XL'], Shirts: ['M','L','XL'], 'T-shirts': ['M','L','XL'], Pants: ['30','32','34','36'], Accessories: [] };
@@ -258,7 +258,7 @@ async function callWithPool(env, ai, pool, fn, opts) {
   const deadline = Date.now() + (opts.deadlineMs || 45000);
   const maxAttempts = opts.maxAttempts || KEY_POOL_MAX_ATTEMPTS;
   const tried = [];
-  let lastErr = null, attempts = 0, changed = false;
+  let lastErr = null, lastEntry = null, attempts = 0, changed = false;
   for (const entry of pool) {
     if (attempts >= maxAttempts || Date.now() > deadline) break;
     if (!entryUsable(entry)) continue;
@@ -268,9 +268,10 @@ async function callWithPool(env, ai, pool, fn, opts) {
       entry.status = 'ok'; entry.cooldownUntil = 0; entry.lastError = '';
       entry.lastUsedAt = new Date().toISOString(); changed = true;
       if (changed) { try { await saveKeyPool(env, pool); } catch (e) {} }
+      await clearAiError(env);
       return { reply, entry, tried };
     } catch (e) {
-      lastErr = e;
+      lastErr = e; lastEntry = entry;
       entry.lastError = scrubSecret((e && (e.providerMessage || e.message)) || 'error', entry.key);
       if (isKeyInvalidError(e)) { entry.status = 'bad'; changed = true; continue; }
       if (isQuotaError(e)) {
@@ -288,6 +289,7 @@ async function callWithPool(env, ai, pool, fn, opts) {
     lastErr.status = 503;
   }
   lastErr.tried = tried;
+  await recordAiError(env, ai, lastErr, lastEntry && lastEntry.key);
   throw lastErr;
 }
 
@@ -402,6 +404,7 @@ function scrubSecret(s, key) {
   let out = String(s || '');
   if (key) out = out.split(key).join('[key]');
   return out.replace(/AIza[\w-]{10,}/g, '[key]').replace(/\bsk-[\w-]{10,}/g, '[key]')
+    .replace(/\bAQ\.[\w.-]{10,}/g, '[key]')
     .replace(/\s+/g, ' ').trim().slice(0, 300);
 }
 async function providerError(r, cfg, model, key) {
@@ -422,14 +425,20 @@ function emptyProviderError(cfg, model, detail) {
   err.providerMessage = scrubSecret(detail || 'Provider returned an empty reply');
   return err;
 }
-async function recordAiError(env, cfg, e) {
-  if (!env || !env.AI_KV || !e || !e.isProviderError) return;
+async function recordAiError(env, cfg, e, key) {
+  if (!env || !env.AI_KV || !e) return;
   try {
+    const provider = e.provider || (cfg && cfg.provider) || 'gemini';
     await env.AI_KV.put('ai_last_error', JSON.stringify({
-      at: new Date().toISOString(), provider: e.provider || cfg.provider,
-      model: e.model || cfg.model || AI_MODELS[cfg.provider],
-      status: e.status || 0, message: scrubSecret(e.providerMessage || e.message) }));
+      at: new Date().toISOString(), provider,
+      model: e.model || (cfg && cfg.model) || AI_MODELS[provider] || '',
+      status: e.status || 0,
+      message: scrubSecret(e.providerMessage || e.message || 'error', key) }));
   } catch (err) { /* diagnostics are best effort */ }
+}
+async function clearAiError(env) {
+  if (!env || !env.AI_KV || typeof env.AI_KV.delete !== 'function') return;
+  try { await env.AI_KV.delete('ai_last_error'); } catch (e) { /* best effort */ }
 }
 async function callProvider(cfg, key, system, messages, opts) {
   const model = cfg.model || AI_MODELS[cfg.provider];
@@ -477,27 +486,35 @@ async function callProvider(cfg, key, system, messages, opts) {
    After a key is saved / on Test connection, try Gemini models in preference
    order and persist whichever works into KV ai_config. An invalid key stops
    immediately — trying more models cannot fix a bad key. */
-const GEMINI_PREFERRED = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash',
-  'gemini-2.0-flash-lite', 'gemini-1.5-flash'];
+/* Newest first: 2.5 models are no longer available to new keys (Google 404s
+   with "use models/gemini-3.5-flash-lite"), so they are only late fallbacks. */
+const GEMINI_PREFERRED = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3-flash-preview',
+  'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
 const GEMINI_EXCLUDE = /(embedding|embed|imagen|-image|image-|audio|tts|live|video|veo|aqa|^gemma)/i;
 const GEMINI_MAX_TRIES = 6;
+const GEMINI_CHAT_MAX_MODEL_TRIES = 4;
 
-function geminiModelRank(name) {
-  const i = GEMINI_PREFERRED.indexOf(name);
-  if (i >= 0) return i;
-  if (/flash/.test(name)) return 100;
-  if (/pro/.test(name)) return 200;
-  return 300;
-}
 function sortGeminiModels(names) {
   const ver = n => { const m = n.match(/gemini-(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; };
   const unstable = n => /(preview|exp|experimental)/.test(n) ? 1 : 0;
+  // preview/exp counts as slightly older, so a stable release of a similar
+  // version wins, but a much newer preview still beats an old stable model.
+  const effVer = n => ver(n) - (unstable(n) ? 0.4 : 0);
+  const cls = n => /flash/.test(n) ? 0 : /pro/.test(n) ? 1 : 2;
+  const lite = n => /flash-lite/.test(n) ? 1 : 0;
+  const snapshot = n => /(-\d{3}$|-\d{2}-\d{4}$)/.test(n) ? 1 : 0;
   return names.slice().sort((a, b) =>
-    geminiModelRank(a) - geminiModelRank(b) ||
-    ver(b) - ver(a) ||
+    effVer(b) - effVer(a) ||
+    cls(a) - cls(b) ||
     unstable(a) - unstable(b) ||
+    lite(a) - lite(b) ||
+    snapshot(a) - snapshot(b) ||
     a.length - b.length ||
     a.localeCompare(b));
+}
+function geminiCandidates(discovered) {
+  // Always include the known-current models even if discovery lags behind.
+  return sortGeminiModels([...new Set([].concat(discovered || [], GEMINI_PREFERRED.slice(0, 2)))]);
 }
 function filterGeminiModels(models) {
   const names = [];
@@ -517,13 +534,14 @@ function isKeyInvalidError(e) {
 }
 function isModelError(e) {
   if (!e || !e.isProviderError) return false;
+  if (e.status === 429 || e.status === 402) return false; // quota, not model
   if (e.status === 404) return true;
-  return /not found|not supported|unsupported|unknown model|model.*(invalid|not|does not exist)/i
+  return /not found|not supported|unsupported|unknown model|no longer available|not available|deprecated|retired|does not exist|invalid model|model.*(invalid|not|does not exist)/i
     .test(e.providerMessage || '');
 }
-async function listGeminiModels(key) {
+async function listGeminiModels(key, timeoutMs) {
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 10000);
+  const timer = setTimeout(() => ctl.abort(), timeoutMs || 10000);
   try {
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000',
       { headers: { 'x-goog-api-key': key }, signal: ctl.signal });
@@ -539,18 +557,21 @@ async function persistAiModel(env, ai, model) {
   }
   return cfg;
 }
-function tryGeminiModel(ai, key, model) {
+function tryGeminiModel(ai, key, model, timeoutMs) {
   return callProvider(Object.assign({}, ai, { model, maxTokens: 64 }), key,
-    'Reply with OK only.', [{ role: 'user', content: 'Reply with OK' }], { timeoutMs: 12000 });
+    'Reply with OK only.', [{ role: 'user', content: 'Reply with OK' }],
+    { timeoutMs: timeoutMs || 12000 });
 }
 /* Returns { ok, model, tried, reply } or { ok:false, keyInvalid, status, message, tried } */
-async function autoSelectGeminiModel(env, ai, key, onModel) {
+async function autoSelectGeminiModel(env, ai, key, onModel, opts) {
+  const deadline = Date.now() + ((opts && opts.deadlineMs) || 60000);
+  const remain = () => Math.max(0, deadline - Date.now());
   const tried = [];
   const first = ai.model || AI_MODELS.gemini;
   let lastErr = null;
   const attempt = async model => {
     tried.push(model);
-    return tryGeminiModel(ai, key, model);
+    return tryGeminiModel(ai, key, model, Math.min(12000, Math.max(1000, remain())));
   };
   try {
     const reply = await attempt(first);
@@ -565,14 +586,14 @@ async function autoSelectGeminiModel(env, ai, key, onModel) {
       status: e.status || 0, message: scrubSecret(e.providerMessage || e.message, key), error: e };
   }
   let candidates;
-  try { candidates = await listGeminiModels(key); }
+  try { candidates = geminiCandidates(await listGeminiModels(key, Math.min(10000, Math.max(1000, remain())))); }
   catch (e) {
     if (isKeyInvalidError(e)) return { ok: false, keyInvalid: true, tried,
       status: e.status || 0, message: scrubSecret(e.providerMessage || e.message, key), error: e };
     candidates = GEMINI_PREFERRED.slice(); // discovery failed: fall back to known list
   }
   for (const model of candidates) {
-    if (tried.length >= GEMINI_MAX_TRIES) break;
+    if (tried.length >= GEMINI_MAX_TRIES || remain() <= 0) break;
     if (tried.includes(model)) continue;
     try {
       const reply = await attempt(model);
@@ -591,6 +612,44 @@ async function autoSelectGeminiModel(env, ai, key, onModel) {
     error: lastErr };
 }
 
+
+/* Chat call for a Gemini pool entry: if the entry's model is gone (404 /
+   "no longer available"), try other candidate models on the SAME key
+   (discovery first, known list as fallback), persist whichever works on the
+   entry, and only then let the pool move to the next key. Invalid-key and
+   quota errors throw immediately so the pool marks/switches the key. */
+async function callGeminiWithFallback(cfg, entry, system, messages, remainMs) {
+  const deadline = Date.now() + (remainMs || 45000);
+  const remain = () => Math.max(0, deadline - Date.now());
+  const tried = [];
+  let candidates = null;
+  let model = cfg.model || AI_MODELS.gemini;
+  for (;;) {
+    tried.push(model);
+    try {
+      const reply = await callProvider(Object.assign({}, cfg, { model }), entry.key,
+        system, messages, { timeoutMs: Math.min(25000, Math.max(1000, remain())) });
+      entry.model = model; // pool saves the pool on success
+      return reply;
+    } catch (e) {
+      e.triedModels = tried.slice();
+      if (isKeyInvalidError(e) || isQuotaError(e) || !isModelError(e)) throw e;
+      if (tried.length >= GEMINI_CHAT_MAX_MODEL_TRIES || remain() <= 0) throw e;
+      if (!candidates) {
+        try {
+          candidates = geminiCandidates(await listGeminiModels(entry.key,
+            Math.min(10000, Math.max(1000, remain()))));
+        } catch (le) {
+          if (isKeyInvalidError(le)) { le.triedModels = tried.slice(); throw le; }
+          candidates = GEMINI_PREFERRED.slice();
+        }
+      }
+      const next = candidates.find(m => !tried.includes(m));
+      if (!next) throw e;
+      model = next;
+    }
+  }
+}
 
 /* ===== Product cards + browsing interests ===== */
 const CAT_WORDS = [
@@ -909,7 +968,7 @@ async function handleAi(req, env, u) {
               entry.model = model;
               const real = pool.find(e => e.id === entry.id); if (real) real.model = model;
               await saveKeyPool(env, pool);
-            });
+            }, { deadlineMs: remainMs });
             if (!r.ok) throw r.error || emptyProviderError(cfg, cfg.model, r.message);
             return r.reply;
           }
@@ -978,7 +1037,7 @@ async function handleAi(req, env, u) {
     if (!clean.length || clean[clean.length - 1].role !== 'user') return jres({ error: 'bad_messages' }, 400);
     const interests = cleanInterests(body.interests);
     const productId = aStr(body.productId, 30);
-    let aiCfg = null;
+    let aiCfg = null, fallbackCards = [];
     try {
       const { site, ai, combo } = await aiSettings(env);
       aiCfg = ai;
@@ -993,28 +1052,18 @@ async function handleAi(req, env, u) {
           (Number(focus.price) || 0) + ' | colours: ' + ((focus.colors || []).join(', ') || '-')) : ''
       });
       const lastQ = clean[clean.length - 1].content;
+      const matched = matchProducts(products, lastQ, interests, productId, 6);
+      // If the provider fails entirely, still show matching cards so the
+      // customer can view/order instead of only a sorry message.
+      if (matched.intent.wantsProducts || productId) fallbackCards = matched.cards;
       const res = await callWithPool(env, ai, pool, async (cfg, entry, remainMs) => {
-        try {
-          return await callProvider(cfg, entry.key, system, clean,
-            { timeoutMs: Math.min(25000, remainMs) });
-        } catch (e) {
-          // Gemini configured model gone: one auto-model retry on same key.
-          if (cfg.provider !== 'gemini' || !isModelError(e) || isKeyInvalidError(e)) throw e;
-          let candidates;
-          try { candidates = await listGeminiModels(entry.key); }
-          catch (le) { if (isKeyInvalidError(le)) throw le; candidates = GEMINI_PREFERRED.slice(); }
-          const current = cfg.model || AI_MODELS.gemini;
-          const next = candidates.find(m => m !== current);
-          if (!next) throw e;
-          const reply = await callProvider(Object.assign({}, cfg, { model: next }), entry.key,
-            system, clean, { timeoutMs: Math.min(25000, remainMs) });
-          entry.model = next;
-          return reply;
-        }
+        if (cfg.provider === 'gemini')
+          return callGeminiWithFallback(cfg, entry, system, clean, remainMs);
+        return callProvider(cfg, entry.key, system, clean,
+          { timeoutMs: Math.min(25000, remainMs) });
       });
       const parsed = parseProductsBlock(res.reply, products);
       let cards = parsed.cards;
-      const matched = matchProducts(products, lastQ, interests, productId, 6);
       if (matched.intent.wantsProducts || productId) {
         const seen = new Set(cards.map(c => c.id));
         for (const c of matched.cards) if (!seen.has(c.id)) { cards.push(c); seen.add(c.id); }
@@ -1024,6 +1073,9 @@ async function handleAi(req, env, u) {
       return jres({ reply: parsed.display || res.reply, products: cards });
     } catch (e) {
       if (aiCfg) await recordAiError(env, aiCfg, e);
+      if (fallbackCards.length) return jres({
+        reply: 'দুঃখিত এখন ঠিকমতো উত্তর দিতে পারছি না\nতবে আপনার জন্য এই প্রোডাক্টগুলো দেখুন\nপছন্দ হলে কার্ড থেকেই অর্ডার করতে পারবেন',
+        products: fallbackCards, fallback: true });
       return jres({ error: 'provider_error' }, 502);
     }
   }
@@ -1050,4 +1102,4 @@ async function handleAi(req, env, u) {
 
   return jres({ error: 'not_found' }, 404);
 }
-export const _aiTest = { cleanAiCfg, cleanSiteCfg, buildContext, systemPrompt, computeOrder, safeBaseUrl, handleAi, callProvider, scrubSecret, filterGeminiModels, sortGeminiModels, isKeyInvalidError, isModelError, isQuotaError, autoSelectGeminiModel, GEMINI_PREFERRED, cleanKeyEntry, publicKeyEntry, entryUsable, poolReady, loadKeyPool, callWithPool, cleanInterests, interestsText, queryIntent, matchProducts, parseProductsBlock, productCard, AI_DEF };
+export const _aiTest = { cleanAiCfg, cleanSiteCfg, buildContext, systemPrompt, computeOrder, safeBaseUrl, handleAi, callProvider, scrubSecret, filterGeminiModels, sortGeminiModels, geminiCandidates, isKeyInvalidError, isModelError, isQuotaError, autoSelectGeminiModel, callGeminiWithFallback, recordAiError, GEMINI_PREFERRED, AI_MODELS, cleanKeyEntry, publicKeyEntry, entryUsable, poolReady, loadKeyPool, callWithPool, cleanInterests, interestsText, queryIntent, matchProducts, parseProductsBlock, productCard, AI_DEF };
