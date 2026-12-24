@@ -16,9 +16,60 @@ if(L.length>1&&L.every(l=>/^[A-Za-z\u0980-\u09FF][^:]{0,24}:\s*\S/.test(l)))retu
 return`<p>${L.map(escH).join('<br>')}</p>`}).join('')+`</div>`};
 const isSpec=b=>{const L=b.split('\n').map(x=>x.trim()).filter(Boolean);return L.length>1&&L.every(l=>/^[A-Za-z\u0980-\u09FF][^:]{0,24}:\s*\S/.test(l))};
 const splitDesc=d=>{const B=String(d||'').split(/\n\s*\n/).map(b=>b.trim()).filter(Boolean);return{main:B.filter(b=>!isSpec(b)&&b[0]!=='!').join('\n\n'),spec:B.filter(isSpec).join('\n\n'),note:B.filter(b=>b[0]==='!').join('\n\n')}};
+
+/* Clean clearly-junk / unverifiable claim wording at render time (live DB text
+   unchanged until owner edits it): video-format paragraph in jeans, "genuine
+   leather", "original YKK", brand-attribution phrases. Product names untouched. */
+const cleanDesc=d=>String(d||'')
+ .replace(/!সরাসরি ছবির থেকে[\s\S]*$/,'!ছবির সাথে রঙের সামান্য পার্থক্য থাকতে পারে (স্ক্রিনের কারণে)।')
+ .replace(/\bgenuine leather\b/gi,'leather')
+ .replace(/অরিজিনাল YKK/g,'YKK জিপার').replace(/আমেরিকান ঈগল খোদাই করা/g,'ধাতব')
+ .replace(/ by Top Tailor Luxury/g,'');
+/* Structured details ONLY from words already in the description. */
+const detailRows=p=>{const d=cleanDesc(p.desc),rows=[],has=k=>rows.some(r=>r[0]===k);
+ const comp=d.match(/(\d{1,3}%\s*(?:cotton|কটন)[^.\n]*)/i); if(comp)rows.push(['Fabric',comp[1].trim()]);
+ else if(/fleece-cotton/i.test(d))rows.push(['Fabric','Fleece-cotton']);
+ else if(/\bdenim\b/i.test(d))rows.push(['Fabric','Denim']);
+ else if(/textured-knit|ribbed-texture/i.test(d))rows.push(['Fabric','Textured knit']);
+ else if(/\bleather\b/i.test(d)&&p.c==='Accessories')rows.push(['Material','Leather']);
+ const fit=d.match(/\b(slim-fit|straight-fit|relaxed fit|tapered leg|classic five-pocket)/i);
+ if(fit)rows.push(['Fit',fit[1].replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase())]);
+ if(/mandarin collar/i.test(d))rows.push(['Collar','Mandarin collar']);
+ else if(/ribbed collar|contrast collar|classic collar/i.test(d))rows.push(['Collar',d.match(/(ribbed|contrast|classic) collar/i)[0].replace(/\b\w/g,c=>c.toUpperCase())]);
+ if(/long-sleeve/i.test(d))rows.push(['Sleeve','Long sleeve']); else if(/short-sleeve/i.test(d))rows.push(['Sleeve','Short sleeve']);
+ if(/round-neck/i.test(d))rows.push(['Neck','Round neck']);
+ if(/chest pocket/i.test(d))rows.push(['Pocket','Chest pocket']);
+ else if(/multi-pocket/i.test(d))rows.push(['Pocket','Multi-pocket']);
+ else if(/card slots/i.test(d))rows.push(['Pocket','Card slots']);
+ return rows};
+const specVal2=(p,k)=>{const m=String(p.desc||'').match(new RegExp('^'+k+':\\s*(.+)$','mi'));return m?m[1].trim():''};
+const stars=n=>'★'.repeat(Math.round(n))+'☆'.repeat(5-Math.round(n));
+const reviewSec=p=>`<section class="w sec" id="prv" data-pid="${p.id}"><h2>কাস্টমার রিভিউ</h2><p class="mut" id="prvSum">রিভিউ লোড হচ্ছে…</p><div id="prvList"></div>
+<form id="prvForm" class="prvf"><h3>আপনার রিভিউ লিখুন</h3>
+<label>রেটিং <select id="prvRating" required><option value="">বেছে নিন</option><option value="5">★★★★★ (5)</option><option value="4">★★★★☆ (4)</option><option value="3">★★★☆☆ (3)</option><option value="2">★★☆☆☆ (2)</option><option value="1">★☆☆☆☆ (1)</option></select></label>
+<label>আপনার নাম <input id="prvName" maxlength="60" required autocomplete="name"></label>
+<label>মোবাইল (ঐচ্ছিক, প্রকাশ হবে না) <input id="prvPhone" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX"></label>
+<label>রিভিউ <textarea id="prvText" maxlength="600" rows="3" required placeholder="পণ্যটি কেমন লেগেছে লিখুন"></textarea></label>
+<input id="prvWeb" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+<button class="bt" type="submit">রিভিউ পাঠান</button><p class="mut" id="prvMsg" role="status"></p></form></section>`;
+async function loadProductReviews(pid){const sec=document.getElementById('prv');if(!sec||sec.dataset.pid!==pid)return;
+ try{const r=await fetch('/api/reviews?product='+encodeURIComponent(pid));const v=await r.json();
+  const sum=document.getElementById('prvSum'),list=document.getElementById('prvList');if(!sum)return;
+  const top=document.getElementById('prvTop');if(top&&v.count)top.innerHTML='<a href="#prv" onclick="event.preventDefault();document.getElementById(\'prv\').scrollIntoView({behavior:\'smooth\'})"><span class="prvstars">'+stars(v.average)+'</span> '+v.average+' ('+v.count+'টি রিভিউ)</a>';if(v.count){sum.innerHTML='<span class="prvstars">'+stars(v.average)+'</span> <b>'+v.average+'</b> · '+v.count+'টি রিভিউ';
+   list.innerHTML=v.items.map(x=>'<article class="prvi"><span class="prvstars">'+stars(x.rating)+'</span> <b>'+escH(x.name)+'</b> <small class="mut">'+new Date(x.at).toLocaleDateString('bn-BD')+'</small><p>'+escH(x.text)+'</p></article>').join('')}
+  else{sum.textContent='এখনো কোনো রিভিউ নেই। প্রথম রিভিউটি আপনিই লিখুন।';list.innerHTML=''}
+ }catch(e){const sum=document.getElementById('prvSum');if(sum)sum.textContent='রিভিউ এখন লোড করা যাচ্ছে না।'}}
+document.addEventListener('submit',async e=>{if(e.target.id!=='prvForm')return;e.preventDefault();
+ const sec=document.getElementById('prv'),msg=document.getElementById('prvMsg'),btn=e.target.querySelector('button');
+ btn.disabled=true;msg.textContent='পাঠানো হচ্ছে…';
+ try{const r=await fetch('/api/reviews',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({productId:sec.dataset.pid,name:document.getElementById('prvName').value,rating:+document.getElementById('prvRating').value,text:document.getElementById('prvText').value,phone:document.getElementById('prvPhone').value,website:document.getElementById('prvWeb').value})});
+  const v=await r.json();msg.textContent=v.message||(v.ok?'ধন্যবাদ! রিভিউটি যাচাইয়ের পর প্রকাশ হবে।':'পাঠানো যায়নি, আবার চেষ্টা করুন।');
+  if(v.ok)e.target.reset();
+ }catch(err){msg.textContent='পাঠানো যায়নি, আবার চেষ্টা করুন।'}btn.disabled=false});
+
 const CATBN={'Winter Collection':'উইন্টার কালেকশন',Panjabi:'পাঞ্জাবি',Shirts:'শার্ট',Pants:'প্যান্ট',Polos:'পোলো','T-shirts':'টি-শার্ট',Accessories:'এক্সেসরিজ'};
-const pdInfo=(p,sz,ov)=>{const sp=splitDesc(p.desc).spec.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const k=l.indexOf(':');return[l.slice(0,k).trim(),l.slice(k+1).trim()]}).filter(x=>!/^(sizes?|সাইজ)$/i.test(x[0]));
-const rows=[['Code',p.id],['Category',p.c]].concat(sp,sz.length?[['Sizes',sz.join(', ')]]:[],(p.cols.length>1?[['Colour',p.cols.join(', ')]]:[]));
+const pdInfo=(p,sz,ov)=>{const sp=splitDesc(cleanDesc(p.desc)).spec.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const k=l.indexOf(':');return[l.slice(0,k).trim(),l.slice(k+1).trim()]}).filter(x=>!/^(sizes?|সাইজ)$/i.test(x[0]));
+const rows=[['Code',p.id],['Category',p.c]].concat(sp,detailRows(p).filter(r=>!sp.some(x=>x[0].toLowerCase()===r[0].toLowerCase())),sz.length?[['Sizes',sz.join(', ')]]:[],(p.cols.length>1?[['Colour',p.cols.join(', ')]]:[]));
 if(ov)rows.forEach(r=>{if(ov[r[0]]!=null)r[1]=ov[r[0]]});
 return'<ul class="bl pdl">'+rows.map(x=>`<li><span>${escH(x[0])}</span><b>${escH(x[1])}</b></li>`).join('')+'</ul>'};
 const bl=a=>'<ul class="bl">'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
@@ -84,13 +135,13 @@ product:id=>{const p=P.find(x=>x.id===id);if(!p)return['Not found',`<section cla
  const lowStk=!SHOW_LOW_STOCK||outOfStock||!haveSt?'':(sel.s&&sel.s!=='Free'&&stN(sel.s)===1?'<p class="lowst">এই সাইজের মাত্র ১ পিস বাকি আছে</p>':(totSt>0&&totSt<=3?`<p class="lowst">দ্রুত শেষ হচ্ছে — মাত্র ${totSt} পিস বাকি</p>`:''));
  const shUrl='https://genesislifestylebd.com/p/'+id;
  const gi=sel.gi||0,gal=p.imgs?`<div class="ph"><img src="${p.imgs[gi]}" alt="${p.n}" loading="lazy"></div><div class="gal">${p.imgs.map((im,n)=>`<button class="th${n===gi?' on':''}" data-a="gimg" data-i="${n}"><img src="${im}" alt=""></button>`).join('')}</div>`:tile(p,sel.c);
- return[p.n+' | Genesis Lifestyle',`<section class="w pd"><div>${gal}</div><div><h1>${p.n}</h1><p class="mut">Code: ${p.id}</p>${price(p)}${comboBox(p)}${fmtDesc(splitDesc(p.desc).main)}${comboDeals(p)}${lowStk}<div class="pdacc"><details><summary>Product details</summary>${pdInfo(p,noSize?[]:pSz)}</details><details><summary>Care instructions</summary>${bl(CARE[p.c]||CARE._)}</details><details><summary>Delivery</summary><div class="dlt"><div><small>Inside Bogura</small><b>${dv(CFG.delivery.inside)}</b></div><div><small>Outside Bogura</small><b>${dv(CFG.delivery.outside)}</b></div><div><small>Delivery time</small><b>২–৪ দিন</b></div></div>${bl(['সারা বাংলাদেশে আমাদের ডেলিভারি পার্টনার Steadfast-এর মাধ্যমে ডেলিভারি করা হয়','পেমেন্ট: ক্যাশ অন ডেলিভারি, অথবা বিকাশ দিয়ে আগে পেমেন্ট করতে পারবেন','ডেলিভারি ম্যানের সামনে প্রোডাক্ট দেখে চেক করে তারপর পেমেন্ট করতে পারবেন'])}<p class="bll"><a href="#/delivery">বিস্তারিত</a></p></details><details><summary>Exchange</summary>${bl(['সাইজ সমস্যা বা যেকোনো ত্রুটি হলে পণ্য হাতে পাওয়ার ২৪ ঘণ্টার মধ্যে ছবি ও ভিডিওসহ WhatsApp-এ জানান (01608669888)','পণ্য অব্যবহৃত ও ট্যাগসহ থাকতে হবে','আমাদের ভুল হলে ডেলিভারি চার্জ আমরা বহন করব','অন্য ক্ষেত্রে এক্সচেঞ্জের ডেলিভারি চার্জ ক্রেতাকে দিতে হবে'])}<p class="bll"><a href="#/returns">বিস্তারিত নিয়ম</a></p></details></div>${splitDesc(p.desc).note?fmtDesc(splitDesc(p.desc).note):''}
+ return[p.n+' | Genesis Lifestyle',`<section class="w pd"><div>${gal}</div><div><h1>${p.n}</h1><p class="mut">Code: ${p.id}</p>${price(p)}<p class="mut" id="prvTop"></p>${comboBox(p)}${fmtDesc(splitDesc(cleanDesc(p.desc)).main)}${comboDeals(p)}${lowStk}<div class="pdacc"><details><summary>Product details</summary>${pdInfo(p,noSize?[]:pSz)}</details><details><summary>Care instructions</summary>${specVal2(p,'Care')?bl([specVal2(p,'Care')]):bl(CARE[p.c]||CARE._)}</details><details><summary>Delivery</summary><div class="dlt"><div><small>Inside Bogura</small><b>${dv(CFG.delivery.inside)}</b></div><div><small>Outside Bogura</small><b>${dv(CFG.delivery.outside)}</b></div><div><small>Delivery time</small><b>২–৪ দিন</b></div></div>${bl(['সারা বাংলাদেশে আমাদের ডেলিভারি পার্টনার Steadfast-এর মাধ্যমে ডেলিভারি করা হয়','পেমেন্ট: ক্যাশ অন ডেলিভারি, অথবা বিকাশ দিয়ে আগে পেমেন্ট করতে পারবেন','ডেলিভারি ম্যানের সামনে প্রোডাক্ট দেখে চেক করে তারপর পেমেন্ট করতে পারবেন'])}<p class="bll"><a href="#/delivery">বিস্তারিত</a></p></details><details><summary>Exchange</summary>${bl(['সাইজ সমস্যা বা যেকোনো ত্রুটি হলে পণ্য হাতে পাওয়ার ২৪ ঘণ্টার মধ্যে ছবি ও ভিডিওসহ WhatsApp-এ জানান (01608669888)','পণ্য অব্যবহৃত ও ট্যাগসহ থাকতে হবে','আমাদের ভুল হলে ডেলিভারি চার্জ আমরা বহন করব','অন্য ক্ষেত্রে এক্সচেঞ্জের ডেলিভারি চার্জ ক্রেতাকে দিতে হবে'])}<p class="bll"><a href="#/returns">বিস্তারিত নিয়ম</a></p></details></div>${splitDesc(cleanDesc(p.desc)).note?fmtDesc(splitDesc(cleanDesc(p.desc)).note):''}
 ${noSize?'':`<h3>Size</h3><div class="opt">${pSz.map(z=>availSz.includes(z)?`<button data-a="size" data-v="${z}" aria-pressed="${sel.s===z}">${z}</button>`:`<button disabled aria-disabled="true" title="Out of stock" class="oos">${z}</button>`).join('')}</div>${outOfStock?'<p class="mut">এই মুহূর্তে স্টকে নেই।</p>':(availSz.length<pSz.length?'<p class="mut" style="font-size:.85rem">কাটা সাইজগুলো এখন স্টকে নেই।</p>':'')}<p><a href="#/size">Size guide</a></p>`}
 ${p.cols.length>1?`<h3>Color: ${sel.c}</h3><div class="opt">${p.cols.map(c=>`<button data-a="col" data-v="${c}" aria-pressed="${sel.c===c}">${c}</button>`).join('')}</div>`:''}
 <h3 style="margin-top:1rem">Quantity</h3><div class="qt"><button data-a="q-" aria-label="Decrease">−</button><span>${sel.q}</span><button data-a="q+" aria-label="Increase">+</button></div>
 <p class="er" id="er" role="alert"></p><div class="row" style="margin-top:0">${outOfStock?'<button class="bt" disabled>স্টক শেষ</button>':`<button class="bt" data-a="add" data-id="${id}">Add to cart</button><button class="bt o" data-a="buy" data-id="${id}">Buy now</button>`}<a class="bt o" target="_blank" rel="noopener" href="${msg}">WhatsApp inquiry</a></div>
 <div class="shr"><button type="button" class="shm" data-a="shtog" aria-expanded="false">শেয়ার করুন ↗</button><span class="shl" hidden><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Genesis Lifestyle: '+p.n+' - '+M(p.p)+'\n'+shUrl)}">WhatsApp</a><a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shUrl)}">Facebook</a>${/Android|iPhone|iPad/i.test(navigator.userAgent)?`<a href="fb-messenger://share/?link=${encodeURIComponent(shUrl)}">Messenger</a>`:''}<button type="button" data-a="cpl" data-v="${shUrl}">লিংক কপি</button></span></div>
-</div></section><section class="w sec"><h2>${wcAll?'অন্য রঙ ও ডিজাইন দেখুন':'You may also like'}</h2>${grid(rel)}</section>`]},
+</div></section>${reviewSec(p)}<section class="w sec"><h2>${wcAll?'অন্য রঙ ও ডিজাইন দেখুন':'You may also like'}</h2>${grid(rel)}</section>`]},
 cart:()=>['Cart | Genesis Lifestyle',`<section class="w"><h1>Your cart</h1>${cart.length?cart.map((i,n)=>{const p=P.find(x=>x.id===i.id);return`<div class="ci">${tile(p,i.c)}<div><a href="#/product/${p.id}"><b>${p.n}</b></a><br><span class="mut">${i.s&&i.s!=='Free'?`Size <select class="csz" data-n="${n}" aria-label="Size" style="width:auto;min-height:32px;padding:.2rem .4rem">${szOf(p.c).map(z=>`<option${z===i.s?' selected':''}>${z}</option>`).join('')}</select> · `:''}${i.c}</span><br>${M(p.p)}</div><div><div class="qt"><button data-a="cq-" data-n="${n}" aria-label="Decrease">−</button><span>${i.q}</span><button data-a="cq+" data-n="${n}" aria-label="Increase">+</button></div><br><button class="tb" data-a="rm" data-n="${n}">Remove</button></div></div>`}).join('')+`<div class="sm"><p><span>Subtotal</span><b>${M(tot().sub)}</b></p>${tot().cd?`<p><span>Combo offer</span><b>-${M(tot().cd)}</b></p>`:''}<p><span>Delivery</span><span>${COMBO.free?'<span class="fre">FREE</span>':'জেলা অনুযায়ী চেকআউটে যোগ হবে'}</span></p>${COMBO.free?'<p class="svg">🎉 ডেলিভারি ফ্রি — আপনি বাঁচাচ্ছেন '+dsv()+'</p>':''}</div>${comboHint()}<div class="row"><a class="bt o" href="#/shop">Continue shopping</a><a class="bt" href="#/checkout">Proceed to checkout</a></div>`:`<p>Your cart is empty.</p><a class="bt" href="#/shop">Start shopping</a>`}</section>`],
 checkout:()=>!cart.length?V.cart():['Checkout | Genesis Lifestyle',`<section class="w two"><form id="ck" novalidate><h1>Checkout</h1>
 <label for="nm">Full name (পুরো নাম)</label><input id="nm" autocomplete="name"><label for="ph">Phone number (মোবাইল নম্বর)</label><input id="ph" inputmode="tel" placeholder="01XXXXXXXXX" autocomplete="tel"><label for="di">District (জেলা)</label><select id="di" autocomplete="off"><option value="">জেলা বেছে নিন</option>${Object.keys(BD).map(d=>`<option value="${d}">${d}</option>`).join('')}</select><label for="ar">Upazila / Thana (উপজেলা / থানা)</label><select id="ar" disabled><option value="">আগে জেলা বেছে নিন</option></select><input id="ar2" placeholder="আপনার এলাকা বা থানার নাম লিখুন" hidden><label for="ad">Full address (পূর্ণ ঠিকানা)</label><textarea id="ad" rows="3"></textarea><label for="nt">Order notes (মন্তব্য, ঐচ্ছিক)</label><textarea id="nt" rows="2"></textarea>

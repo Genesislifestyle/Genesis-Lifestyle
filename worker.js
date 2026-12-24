@@ -51,6 +51,7 @@ export default {
       if (u.pathname.startsWith('/api/ai/')) res = await handleAi(req, env, u);
       else if (u.pathname === '/api/order') res = await handleCheckoutOrder(req, env, u);
       else if (u.pathname === '/api/track' || u.pathname === '/api/admin/analytics') res = await handleAnalytics(req, env, u);
+      else if (u.pathname === '/api/reviews' || u.pathname === '/api/admin/reviews') res = await handleReviews(req, env, u);
       else if (u.pathname === '/sitemap.xml') res = await sitemap(req, env);
       else {
         const m = u.pathname.match(/^\/p\/([A-Za-z0-9_-]+)\/?$/);
@@ -1167,6 +1168,61 @@ async function handleAnalytics(req, env, u) {
   return jres({ error: 'not_found' }, 404);
 }
 
+/* ---------- product reviews (KV, admin-moderated, no fake seeding) ----------
+   GET /api/reviews?product=ID -> approved only + average/count
+   POST /api/reviews {productId,name,rating,text,phone?,website(honeypot)} -> pending
+   GET/POST /api/admin/reviews (admin JWT) list / approve / delete */
+const REVIEWS_KEY='product_reviews_v1';
+const cleanRv=(s,n)=>String(s==null?'':s).replace(/[\u0000-\u001f\u007f<>]/g,' ').replace(/\s+/g,' ').trim().slice(0,n);
+async function loadReviewsKv(env){if(!env||!env.AI_KV)return null;try{const r=await env.AI_KV.get(REVIEWS_KEY);const v=r?JSON.parse(r):null;return v&&Array.isArray(v.items)?v:{items:[]}}catch(e){return{items:[]}}}
+async function handleReviews(req,env,u){
+ const path=u.pathname;
+ if(path==='/api/reviews'&&req.method==='GET'){
+  const pid=String(u.searchParams.get('product')||'');
+  if(!/^[A-Za-z0-9_-]{1,40}$/.test(pid))return jres({ok:false,error:'bad_product'},400);
+  const store=await loadReviewsKv(env); if(!store)return jres({ok:true,items:[],count:0,average:0});
+  const items=store.items.filter(x=>x.productId===pid&&x.status==='approved').sort((a,b)=>b.at-a.at).slice(0,50)
+    .map(x=>({name:x.name,rating:x.rating,text:x.text,at:x.at}));
+  const average=items.length?Math.round(items.reduce((s,x)=>s+x.rating,0)/items.length*10)/10:0;
+  return jres({ok:true,items,count:items.length,average});
+ }
+ if(path==='/api/reviews'&&req.method==='POST'){
+  if(!sameOrigin(req))return jres({error:'bad_origin'},403);
+  if(!rateOk(req,'review',5,3600000))return jres({ok:false,error:'rate_limited',message:'একটু পরে আবার চেষ্টা করুন'},429);
+  let b;try{b=await readJson(req,4000)}catch(e){return jres({ok:false,error:'bad_json'},400)}
+  if(b.website)return jres({ok:true,pending:true}); // honeypot: silently drop bots
+  const pid=cleanRv(b.productId,40),name=cleanRv(b.name,60),text=cleanRv(b.text,600),rating=Math.round(+b.rating||0);
+  const phone=cleanRv(b.phone,20).replace(/[^0-9+]/g,'');
+  if(!/^[A-Za-z0-9_-]{1,40}$/.test(pid)||name.length<2||text.length<3||rating<1||rating>5)
+    return jres({ok:false,error:'invalid',message:'নাম, রেটিং আর রিভিউ ঠিকমতো লিখুন'},422);
+  if(/https?:|www\./i.test(text))return jres({ok:false,error:'invalid',message:'রিভিউতে লিংক দেওয়া যাবে না'},422);
+  if(phone&&!/^(\+?880|0)1[3-9]\d{8}$/.test(phone))return jres({ok:false,error:'invalid',message:'মোবাইল নম্বর ঠিক নেই'},422);
+  try{const rows=await sb('products?id=eq.'+encodeURIComponent(pid)+'&select=id,active');if(!rows[0]||rows[0].active===false)return jres({ok:false,error:'bad_product'},422)}catch(e){}
+  const store=await loadReviewsKv(env); if(!store)return jres({ok:false,error:'kv_not_bound'},501);
+  if(store.items.filter(x=>x.status==='pending').length>=200)return jres({ok:false,error:'queue_full'},429);
+  store.items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),productId:pid,name,rating,text,phone,status:'pending',at:Date.now()});
+  store.items=store.items.slice(-500);
+  await env.AI_KV.put(REVIEWS_KEY,JSON.stringify(store));
+  return jres({ok:true,pending:true,message:'ধন্যবাদ! রিভিউটি যাচাইয়ের পর প্রকাশ হবে।'});
+ }
+ if(path==='/api/admin/reviews'){
+  const user=await verifyAdmin(req,env); if(!user)return jres({error:'unauthorized'},401);
+  const store=await loadReviewsKv(env); if(!store)return jres({ok:false,kvBound:false,items:[]});
+  if(req.method==='GET')return jres({ok:true,items:[...store.items].sort((a,b)=>b.at-a.at).slice(0,200)});
+  if(req.method==='POST'){
+   let b;try{b=await readJson(req,2000)}catch(e){return jres({ok:false},400)}
+   const it=store.items.find(x=>x.id===b.id); if(!it)return jres({ok:false,error:'not_found'},404);
+   if(b.action==='approve')it.status='approved';
+   else if(b.action==='hide')it.status='pending';
+   else if(b.action==='delete')store.items=store.items.filter(x=>x.id!==b.id);
+   else return jres({ok:false,error:'bad_action'},400);
+   await env.AI_KV.put(REVIEWS_KEY,JSON.stringify(store));
+   return jres({ok:true});
+  }
+ }
+ return jres({error:'not_found'},404);
+}
+
 async function handleAi(req, env, u) {
   const path = u.pathname;
   if (req.method !== 'GET' && !sameOrigin(req)) return jres({ error: 'bad_origin' }, 403);
@@ -1449,4 +1505,4 @@ async function handleAi(req, env, u) {
 
   return jres({ error: 'not_found' }, 404);
 }
-export const _aiTest = { cleanAiCfg, cleanSiteCfg, buildContext, systemPrompt, computeOrder, safeBaseUrl, handleAi, callProvider, scrubSecret, filterGeminiModels, sortGeminiModels, geminiCandidates, isKeyInvalidError, isModelError, isQuotaError, autoSelectGeminiModel, callGeminiWithFallback, recordAiError, GEMINI_PREFERRED, AI_MODELS, cleanKeyEntry, publicKeyEntry, entryUsable, poolReady, orderedPool, saveKeyPool, loadKeyPool, callWithPool, cleanInterests, interestsText, isTransientError, handleAnalytics, cleanTrackEvent, applyTrack, analyticsSummary, normAnalyticsQuery, dhakaDay, withSec, handleCheckoutOrder, couponDiscount, queryIntent, matchProducts, parseProductsBlock, productCard, AI_DEF };
+export const _aiTest = { cleanAiCfg, cleanSiteCfg, buildContext, systemPrompt, computeOrder, safeBaseUrl, handleAi, callProvider, scrubSecret, filterGeminiModels, sortGeminiModels, geminiCandidates, isKeyInvalidError, isModelError, isQuotaError, autoSelectGeminiModel, callGeminiWithFallback, recordAiError, GEMINI_PREFERRED, AI_MODELS, cleanKeyEntry, publicKeyEntry, entryUsable, poolReady, orderedPool, saveKeyPool, loadKeyPool, callWithPool, cleanInterests, interestsText, isTransientError, handleAnalytics, handleReviews, cleanTrackEvent, applyTrack, analyticsSummary, normAnalyticsQuery, dhakaDay, withSec, handleCheckoutOrder, couponDiscount, queryIntent, matchProducts, parseProductsBlock, productCard, AI_DEF };

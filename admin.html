@@ -392,6 +392,13 @@
         </div>
         <label>Description</label>
         <textarea id="p_desc"></textarea>
+        <div class="row2">
+          <div><label>Fabric / Material (কাপড় — জানা থাকলে, না হলে খালি)</label><input id="p_fabric" placeholder="যেমন 98% cotton, 2% spandex"></div>
+          <div><label>Fit (ফিট — জানা থাকলে)</label><input id="p_fit" placeholder="যেমন Slim fit / Regular fit"></div>
+        </div>
+        <label>Care (যত্ন — ঐচ্ছিক, খালি রাখলে সাধারণ নিয়ম দেখাবে)</label>
+        <input id="p_care" placeholder="যেমন ঠান্ডা পানিতে উল্টো করে ধুবেন">
+        <p class="small">Fabric/Fit/Care সেভ হলে প্রোডাক্ট পেজের Product details-এ দেখাবে। না জানলে খালি রাখুন — ভুল তথ্য দেবেন না।</p>
         <label>Colors (comma separated)</label>
         <input id="p_colors" placeholder="Black, Navy">
         <label id="p_stock_label">প্রতি সাইজে কত পিস স্টকে আছে (০ দিলে সেই সাইজ সাইটে দেখাবে না)</label>
@@ -473,6 +480,10 @@
         <button class="primary" id="rv_add" style="margin-top:.8rem">আপলোড করুন</button>
         <span class="msg" id="rv_msg"></span>
       </div>
+      <div class="card"><h3 style="margin-top:0">প্রোডাক্ট রিভিউ (কাস্টমার লিখেছে)</h3>
+        <p class="small">কাস্টমার প্রোডাক্ট পেজ থেকে রিভিউ পাঠালে এখানে আসবে। <b>Approve</b> করলেই শুধু সাইটে দেখাবে। ফোন নম্বর শুধু আপনার যাচাইয়ের জন্য, সাইটে প্রকাশ হয় না।</p>
+        <button class="secondary" id="prv_refresh">↻ রিফ্রেশ</button> <span class="msg" id="prv_msg"></span>
+        <div id="prv_list" style="margin-top:.8rem">লোড হচ্ছে...</div></div>
       <div class="card"><h3 style="margin-top:0">আপলোড করা স্ক্রিনশট</h3><div id="rv_list" class="rvg">কোনো ছবি নেই।</div></div>
     </div>
 
@@ -634,7 +645,7 @@ async function checkSession(){
     loadOrders();
     loadOffers();
     loadBanner();
-    loadReviews();
+    loadReviews(); loadProductReviewsAdmin();
     loadCombo();
     loadSiteSettings();
     loadAi();
@@ -814,6 +825,14 @@ async function loadProducts(){
   });
 }
 
+
+function specVal(desc,key){const m=String(desc||'').match(new RegExp('^'+key+':\\s*(.+)$','mi'));return m?m[1].trim():''}
+function buildDesc(desc,fabric,fit,care){
+  let d=String(desc||'').split('\n').filter(l=>!/^(Fabric|Fit|Care):/i.test(l.trim())).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  const rows=[['Fabric',fabric],['Fit',fit],['Care',care]].filter(r=>r[1]);
+  if(rows.length)d+=(d?'\n\n':'')+rows.map(r=>r[0]+': '+r[1]).join('\n');
+  return d;
+}
 function editProduct(id, data){
   const p = data.find(x => x.id === id);
   if(!p) return;
@@ -826,6 +845,9 @@ function editProduct(id, data){
   document.getElementById('p_price').value = p.price;
   document.getElementById('p_old').value = p.old_price || '';
   document.getElementById('p_desc').value = p.description || '';
+  document.getElementById('p_fabric').value = specVal(p.description,'Fabric');
+  document.getElementById('p_fit').value = specVal(p.description,'Fit');
+  document.getElementById('p_care').value = specVal(p.description,'Care');
   document.getElementById('p_colors').value = (p.colors||[]).join(', ');
   renderStockRow(p.category, p.stock || {});
   document.getElementById('p_new').value = String(!!p.is_new);
@@ -848,6 +870,9 @@ function resetForm(){
   document.getElementById('p_price').value = '';
   document.getElementById('p_old').value = '';
   document.getElementById('p_desc').value = '';
+  document.getElementById('p_fabric').value = '';
+  document.getElementById('p_fit').value = '';
+  document.getElementById('p_care').value = '';
   document.getElementById('p_colors').value = '';
   renderStockRow('Panjabi', {});
   document.getElementById('p_new').value = 'false';
@@ -867,7 +892,7 @@ document.getElementById('p_saveBtn').addEventListener('click', async () => {
   const price = parseInt(document.getElementById('p_price').value, 10);
   const oldRaw = parseInt(document.getElementById('p_old').value, 10);
   const old_price = oldRaw > price ? oldRaw : null;
-  const description = document.getElementById('p_desc').value.trim();
+  const description = buildDesc(document.getElementById('p_desc').value.trim(), document.getElementById('p_fabric').value.trim(), document.getElementById('p_fit').value.trim(), document.getElementById('p_care').value.trim());
   const colors = document.getElementById('p_colors').value.split(',').map(s=>s.trim()).filter(Boolean);
   const stock = {};
   sizesFor(category).forEach(z => { stock[z] = Math.max(0, parseInt(document.getElementById('p_stock_'+z).value, 10) || 0); });
@@ -1533,6 +1558,31 @@ async function loadReviews(){
   document.getElementById('rv_on').checked = RVS.on;
   renderReviews();
 }
+
+async function loadProductReviewsAdmin(){
+  const box=document.getElementById('prv_list'),msg=document.getElementById('prv_msg');if(!box)return;
+  try{
+    const r=await fetch('/api/admin/reviews',{headers:await aiAuthHeaders()});const v=await r.json();
+    if(!r.ok||!v.ok){box.textContent='রিভিউ লোড করা যায়নি ('+(v.error||r.status)+')';return}
+    if(!v.items.length){box.textContent='এখনো কোনো কাস্টমার রিভিউ আসেনি।';return}
+    box.innerHTML='';
+    v.items.forEach(it=>{
+      const d=document.createElement('div');d.style.cssText='border-top:1px solid #ddd;padding:.7rem 0';
+      d.innerHTML='<b>'+esc(it.productId)+'</b> · '+'★'.repeat(it.rating)+'☆'.repeat(5-it.rating)+' · <b>'+esc(it.name)+'</b>'+
+        (it.phone?' · '+esc(it.phone):'')+' · <small>'+new Date(it.at).toLocaleString('bn-BD')+'</small> · '+
+        (it.status==='approved'?'<span style="color:green">প্রকাশিত</span>':'<span style="color:#b26a00">অপেক্ষমাণ</span>')+
+        '<p style="margin:.3rem 0">'+esc(it.text)+'</p>';
+      const mk=(label,action)=>{const b=document.createElement('button');b.className='secondary';b.textContent=label;
+        b.addEventListener('click',async()=>{if(action==='delete'&&!confirm('রিভিউ মুছে ফেলবেন?'))return;
+          const rr=await fetch('/api/admin/reviews',{method:'POST',headers:{'content-type':'application/json',...(await aiAuthHeaders())},body:JSON.stringify({id:it.id,action})});
+          msg.textContent=rr.ok?'হয়ে গেছে ✓':'হয়নি, আবার চেষ্টা করুন';loadProductReviewsAdmin()});return b};
+      if(it.status!=='approved')d.appendChild(mk('Approve করুন','approve'));else d.appendChild(mk('লুকান','hide'));
+      d.appendChild(document.createTextNode(' '));d.appendChild(mk('মুছুন','delete'));
+      box.appendChild(d);
+    });
+  }catch(e){box.textContent='রিভিউ লোড করা যায়নি।'}
+}
+document.getElementById('prv_refresh').addEventListener('click',loadProductReviewsAdmin);
 async function saveReviews(okText){
   const msg = document.getElementById('rv_msg'); msg.className = 'msg';
   const { error } = await sb.from('site_settings').upsert({ key: 'reviews', value: RVS, updated_at: new Date().toISOString() });
