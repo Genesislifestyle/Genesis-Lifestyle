@@ -201,6 +201,7 @@
     td[data-label="Phone"] .qa{margin-top:.2rem}
   }
 
+  @media(max-width:700px){.st-srow{grid-template-columns:1fr 1fr!important}.st-srow .st-del{grid-column:1/-1}}
   /* stock chips + zero highlight */
   .szcs{display:flex;flex-wrap:wrap;gap:.35rem}
   .szc{font-size:.78rem;font-weight:600;padding:.2rem .55rem;border-radius:999px;border:1px solid #3a362e;background:#14130f;color:#d9d2bf}
@@ -285,6 +286,13 @@
     #ordersBody td[data-label="Phone"] .qa a.call,#ordersBody td[data-label="Phone"] .qa a.wa{flex:1 1 0;min-width:0;min-height:34px;padding:.3rem .5rem;gap:.3rem;font-size:.78rem;border-radius:10px;white-space:nowrap}
     #ordersBody td[data-label="Phone"] .qa a.call svg,#ordersBody td[data-label="Phone"] .qa a.wa svg{width:.95rem;height:.95rem}
   }
+  /* v5: tab scroll arrows — dan diker option gula button diye soriye dekha jabe */
+  .tabs-wrap{display:flex;align-items:center;gap:.5rem;position:sticky;top:3.9rem;z-index:20;background:rgba(14,13,11,.94);backdrop-filter:blur(6px);padding:.7rem 0;margin:0 0 1.4rem;border-bottom:1px solid var(--line)}
+  .tabs-wrap .tabs{position:static;flex:1;min-width:0;margin:0;padding:.2rem 0;border-bottom:0;background:transparent;scroll-behavior:smooth}
+  .tab-arrow{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--gold);background:var(--gold);color:#14120F;font-size:1.6rem;font-weight:800;cursor:pointer;display:grid;place-items:center;line-height:1;padding:0 0 3px}
+  .tab-arrow:hover{filter:brightness(1.1)}
+  .tab-arrow:disabled{opacity:.3;cursor:default;background:transparent;color:var(--mut);border-color:var(--line);filter:none}
+  @media(max-width:700px){.tabs-wrap{top:3.4rem;margin-bottom:1rem}.tab-arrow{width:38px;height:38px;font-size:1.4rem}}
 </style>
 </head>
 <body>
@@ -292,9 +300,9 @@
 <div id="loginScreen" class="card">
   <h2 style="color:var(--gold);margin-top:0">Genesis Lifestyle Admin</h2>
   <label>Email</label>
-  <input type="email" id="loginEmail">
+  <input type="email" id="loginEmail" autocomplete="username">
   <label>Password</label>
-  <input type="password" id="loginPassword">
+  <input type="password" id="loginPassword" autocomplete="current-password">
   <button class="primary" id="loginBtn">Login</button>
   <div class="msg err" id="loginMsg"></div>
 </div>
@@ -305,7 +313,9 @@
     <button id="logoutBtn">Logout</button>
   </header>
   <div class="wrap">
-    <div class="tabs">
+    <div class="tabs-wrap">
+    <button type="button" class="tab-arrow" id="tabPrev" aria-label="বাম দিকের অপশন দেখুন" title="বাম দিকে">&#8249;</button>
+    <div class="tabs" id="adminTabs">
       <div class="tab active" data-tab="dash">Dashboard</div>
       <div class="tab" data-tab="products">Products</div>
       <div class="tab" data-tab="orders">Orders</div>
@@ -316,6 +326,8 @@
       <div class="tab" data-tab="combo">কম্বো অফার</div>
       <div class="tab" data-tab="settings">সেটিংস</div>
       <div class="tab" data-tab="ai">Customer Support</div>
+    </div>
+    <button type="button" class="tab-arrow" id="tabNext" aria-label="ডান দিকের অপশন দেখুন" title="ডান দিকে আরও অপশন">&#8250;</button>
     </div>
 
     <div id="tab-dash">
@@ -634,6 +646,8 @@ const SUPABASE_KEY = "sb_publishable_wCiaA3nANyjWU6-hi_FrTg_UqX9pBXv";
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const loginScreen = document.getElementById('loginScreen');
+const LOADED = {}; // tab data loaded OK; saves blocked until then so defaults cannot wipe saved data
+function notLoaded(msgEl){ msgEl.className = 'msg err'; msgEl.textContent = 'ডেটা এখনো লোড হয়নি — একটু অপেক্ষা করে আবার চেষ্টা করুন।'; }
 const app = document.getElementById('app');
 
 async function checkSession(){
@@ -665,6 +679,10 @@ document.getElementById('loginBtn').addEventListener('click', async () => {
   checkSession();
 });
 
+['loginEmail','loginPassword'].forEach(id => document.getElementById(id).addEventListener('keydown', e => {
+  if(e.key === 'Enter') document.getElementById('loginBtn').click();
+}));
+
 document.getElementById('logoutBtn').addEventListener('click', async () => {
   await sb.auth.signOut();
   checkSession();
@@ -686,8 +704,26 @@ document.querySelectorAll('.tab').forEach(t => {
     document.getElementById('tab-ai').classList.toggle('hidden', t.dataset.tab !== 'ai');
     if(t.dataset.tab === 'combo') renderComboList();
     if(t.dataset.tab === 'analytics') loadAnalytics();
+    t.scrollIntoView({behavior:'smooth', block:'nearest', inline:'nearest'});
   });
 });
+
+// Tab scroll arrows: dan/bam diker lukano option button chaplei sore asbe
+const adminTabs = document.getElementById('adminTabs');
+const tabPrev = document.getElementById('tabPrev');
+const tabNext = document.getElementById('tabNext');
+function updateTabArrows(){
+  const max = adminTabs.scrollWidth - adminTabs.clientWidth;
+  tabPrev.disabled = adminTabs.scrollLeft <= 4;
+  tabNext.disabled = adminTabs.scrollLeft >= max - 4;
+}
+tabPrev.addEventListener('click', () => adminTabs.scrollBy({left: -Math.max(220, adminTabs.clientWidth * .7), behavior:'smooth'}));
+tabNext.addEventListener('click', () => adminTabs.scrollBy({left: Math.max(220, adminTabs.clientWidth * .7), behavior:'smooth'}));
+adminTabs.addEventListener('scroll', updateTabArrows, {passive:true});
+window.addEventListener('resize', updateTabArrows);
+new MutationObserver(updateTabArrows).observe(document.getElementById('app'), {attributes:true, attributeFilter:['class']});
+updateTabArrows();
+setTimeout(updateTabArrows, 300);
 
 // ---------- PRODUCTS ----------
 // imgItems: ordered list of {url} (already saved) or {file} (new, not uploaded yet). First = cover.
@@ -751,7 +787,9 @@ function renderStockRow(cat, values){
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id&&t.id.indexOf('p_stock_')===0&&t.id!=='p_stock_label')t.classList.toggle('zero',!(parseInt(t.value,10)>0))});
 
 document.getElementById('p_category').addEventListener('change', (e) => {
-  renderStockRow(e.target.value, {});
+  const cur = {};
+  document.querySelectorAll('#p_stockrow input').forEach(i => { cur[i.id.replace('p_stock_','')] = i.value; });
+  renderStockRow(e.target.value, cur);
 });
 
 function stockSummary(stock, cat){
@@ -777,7 +815,7 @@ function renderProdChips(data){
   if(PCAT!=='all' && !cats[PCAT]) PCAT = 'all';
   const box = document.getElementById('prodChips');
   box.innerHTML = '<button type="button" class="chip" data-cat="all">সব<i>'+data.length+'</i></button>' +
-    Object.keys(cats).sort().map(c => '<button type="button" class="chip" data-cat="'+c+'">'+c+'<i>'+cats[c]+'</i></button>').join('');
+    Object.keys(cats).sort().map(c => '<button type="button" class="chip" data-cat="'+esc(c)+'">'+esc(c)+'<i>'+cats[c]+'</i></button>').join('');
   box.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => { PCAT = b.dataset.cat; applyProdFilter(); }));
 }
 document.getElementById('prodSearch').addEventListener('input', e => { PQ = e.target.value; applyProdFilter(); });
@@ -785,24 +823,24 @@ async function loadProducts(){
   const { data, error } = await sb.from('products').select('*').order('category').order('id');
   const body = document.getElementById('productsBody');
   body.innerHTML = '';
-  if(error){ body.innerHTML = '<tr><td colspan="9">Error: '+error.message+'</td></tr>'; return; }
+  if(error){ body.innerHTML = '<tr><td colspan="9">Error: '+esc(error.message)+'</td></tr>'; return; }
   allProducts = data; renderDash();
   try{ if(allOrders.length && document.getElementById('ordersBody').children.length) renderOrders(); }catch(e){}
   for(const p of data){
     const tr = document.createElement('tr');
-    const img = (p.images && p.images[0]) ? '<img class="thumb" src="'+p.images[0]+'">' : '';
+    const img = (p.images && p.images[0]) ? '<img class="thumb" src="'+esc(p.images[0])+'" alt="">' : '';
     tr.innerHTML = `
       <td class="c-img">${img}</td>
-      <td data-label="Code">${p.id}</td>
-      <td data-label="Name" class="c-name">${p.name}</td>
-      <td data-label="Category">${p.category}</td>
+      <td data-label="Code">${esc(p.id)}</td>
+      <td data-label="Name" class="c-name">${esc(p.name)}</td>
+      <td data-label="Category">${esc(p.category)}</td>
       <td data-label="Price">${p.old_price>p.price?'<s style="opacity:.6">৳'+p.old_price+'</s> ':''}৳${p.price}</td>
       <td data-label="Stock">${stockSummary(p.stock, p.category)}</td>
       <td data-label="New?">${p.is_new ? '<span class="pill new">New</span>' : ''}</td>
-      <td data-label="সাইটে"><button class="${p.active===false?'secondary':'primary'}" data-vis="${p.id}" style="padding:.3rem .6rem;font-size:.8rem">${p.active===false?'লুকানো (OFF)':'দেখা যাচ্ছে (ON)'}</button></td>
+      <td data-label="সাইটে"><button class="${p.active===false?'secondary':'primary'}" data-vis="${esc(p.id)}" style="padding:.3rem .6rem;font-size:.8rem">${p.active===false?'লুকানো (OFF)':'দেখা যাচ্ছে (ON)'}</button></td>
       <td class="c-act">
-        <button class="secondary" data-edit="${p.id}">Edit</button>
-        <button class="danger" data-del="${p.id}">Delete</button>
+        <button class="secondary" data-edit="${esc(p.id)}">Edit</button>
+        <button class="danger" data-del="${esc(p.id)}">Delete</button>
       </td>`;
     if(p.active===false) tr.style.opacity = '.55';
     tr.dataset.cat = p.category; tr.dataset.q = (p.id+' '+p.name).toLowerCase();
@@ -901,6 +939,18 @@ document.getElementById('p_saveBtn').addEventListener('click', async () => {
 
   if(!id || !name || !price){
     msg.className = 'msg err'; msg.textContent = 'Product code, name ও price আবশ্যক।'; return;
+  }
+  if(!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(id)){
+    msg.className = 'msg err'; msg.textContent = 'Product code-এ শুধু ইংরেজি অক্ষর, সংখ্যা, - ও _ ব্যবহার করুন (যেমন GL-PJ-01)।'; return;
+  }
+  if(!(price > 0)){
+    msg.className = 'msg err'; msg.textContent = 'Price ০-এর বেশি হতে হবে।'; return;
+  }
+  const editingId = document.getElementById('p_editing_id').value;
+  if(editingId !== id && allProducts.some(p => p.id === id)){
+    msg.className = 'msg err';
+    msg.textContent = 'এই Product code (' + id + ') আগে থেকেই আছে। ওই প্রোডাক্ট বদলাতে নিচের তালিকা থেকে Edit চাপুন, নতুন প্রোডাক্ট হলে আলাদা code দিন।';
+    return;
   }
 
   try{
@@ -1182,9 +1232,11 @@ async function loadBanner(){
   document.getElementById('bn_on').checked = v.on !== false;
   document.getElementById('bn_msgs').value = (v.msgs || []).join('\n');
   document.getElementById('bn_speed').value = [1,2,3].includes(+v.speed) ? String(+v.speed) : '2';
+  if(!error) LOADED.banner = true;
 }
 document.getElementById('bn_save').addEventListener('click', async () => {
   const msg = document.getElementById('bn_msg'); msg.className = 'msg';
+  if(!LOADED.banner){ notLoaded(msg); return; }
   const msgs = document.getElementById('bn_msgs').value.split('\n').map(x => x.trim()).filter(Boolean);
   if(msgs.length > 5){ msg.textContent = 'সর্বোচ্চ ৫টি লাইন দিন।'; return; }
   if(msgs.some(x => x.length > 90)){ msg.textContent = 'প্রতিটি লাইন ৯০ অক্ষরের মধ্যে রাখুন।'; return; }
@@ -1209,6 +1261,7 @@ async function loadCombo(){
   document.getElementById('cb_on').checked = CMB.on;
   document.getElementById('cb_d2').value = CMB.d2;
   document.getElementById('cb_d3').value = CMB.d3;
+  if(!error) LOADED.combo = true;
   renderComboList();
 }
 function renderComboList(){
@@ -1226,6 +1279,7 @@ document.getElementById('cb_d2').addEventListener('input', cbPrev);
 document.getElementById('cb_d3').addEventListener('input', cbPrev);
 document.getElementById('cb_save').addEventListener('click', async () => {
   const msg = document.getElementById('cb_msg'); msg.className = 'msg';
+  if(!LOADED.combo){ notLoaded(msg); return; }
   const ids = Array.from(document.querySelectorAll('.cb_p:checked')).map(x => x.value);
   const d2 = parseInt(document.getElementById('cb_d2').value, 10), d3 = parseInt(document.getElementById('cb_d3').value, 10);
   const on = document.getElementById('cb_on').checked, free = CMB.free; // free delivery is controlled from the Settings tab now
@@ -1293,6 +1347,7 @@ async function loadSiteSettings(){
     if(v.social) Object.assign(d.social, v.social);
     ST = d;
   }
+  if(!error) LOADED.settings = true;
   renderSiteSettings();
 }
 document.getElementById('st_size_add').addEventListener('click', () => {
@@ -1300,6 +1355,7 @@ document.getElementById('st_size_add').addEventListener('click', () => {
 });
 document.getElementById('st_save').addEventListener('click', async () => {
   const msg = document.getElementById('st_msg'); msg.className = 'msg';
+  if(!LOADED.settings){ notLoaded(msg); return; }
   const open = document.getElementById('st_open').value, close = document.getElementById('st_close').value;
   if(!open || !close){ msg.textContent = 'খোলা ও বন্ধের সময় দিন।'; return; }
   const inside = parseInt(document.getElementById('st_inside').value, 10);
@@ -1364,6 +1420,7 @@ async function loadAi(){
     const { data, error } = await sb.from('site_settings').select('value').eq('key', 'ai').maybeSingle();
     v = (!error && data && data.value && typeof data.value === 'object') ? data.value : {};
   }
+  if(v && Object.keys(v).length) LOADED.ai = true;
   const cfg = Object.assign({}, AI_DEF, v);
   if (cfg.name === 'Genesis Assistant') cfg.name = 'Sajid';
   document.getElementById('ai_on').checked = cfg.on === true;
@@ -1475,6 +1532,7 @@ document.getElementById('ai_key_provider').addEventListener('change', aiSyncUI);
 document.getElementById('ai_on').addEventListener('change', aiSyncUI);
 async function saveAiSettings(){
   const msg = document.getElementById('ai_msg'); msg.className = 'msg';
+  if(!LOADED.ai){ notLoaded(msg); return false; }
   const tokens = parseInt(document.getElementById('ai_tokens').value, 10);
   const value = {
     on: document.getElementById('ai_on').checked,
@@ -1556,6 +1614,7 @@ async function loadReviews(){
   if(error){ msg.textContent = 'Error: ' + error.message + ' (reviews.sql চালানো হয়েছে?)'; }
   else if(data && data.value && Array.isArray(data.value.items)) RVS = { on: data.value.on !== false, items: data.value.items };
   document.getElementById('rv_on').checked = RVS.on;
+  if(!error) LOADED.reviews = true;
   renderReviews();
 }
 
@@ -1585,6 +1644,7 @@ async function loadProductReviewsAdmin(){
 document.getElementById('prv_refresh').addEventListener('click',loadProductReviewsAdmin);
 async function saveReviews(okText){
   const msg = document.getElementById('rv_msg'); msg.className = 'msg';
+  if(!LOADED.reviews){ notLoaded(msg); return false; }
   const { error } = await sb.from('site_settings').upsert({ key: 'reviews', value: RVS, updated_at: new Date().toISOString() });
   if(error){ msg.textContent = 'Error: ' + error.message; return false; }
   msg.textContent = okText || 'সেভ হয়েছে ✓'; return true;
@@ -1735,8 +1795,10 @@ function printOrders(list){
   const w = window.open('', '_blank');
   if(w){
     w.document.open(); w.document.write(html); w.document.close();
-    w.onload = () => { try{ w.focus(); w.print(); }catch(e){} };
-    setTimeout(() => { try{ w.focus(); w.print(); }catch(e){} }, 600);
+    let printed = false;
+    const doPrint = () => { if(printed) return; printed = true; try{ w.focus(); w.print(); }catch(e){} };
+    w.onload = doPrint;
+    setTimeout(doPrint, 600);
   } else {
     const fr = document.createElement('iframe');
     fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
