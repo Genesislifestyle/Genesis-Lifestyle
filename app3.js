@@ -82,7 +82,7 @@ document.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.client
 })();
 const shopUrl=(sort,pr,sz,col)=>{const d=($('#so')||{dataset:{}}).dataset;return`#/shop?cat=${d.cat||'all'}&sort=${sort||'new'}${d.q?'&q='+encodeURIComponent(d.q):''}${pr?'&pr='+pr:''}${sz?'&sz='+encodeURIComponent(sz):''}${col?'&col='+encodeURIComponent(col):''}`};
 document.addEventListener('change',e=>{if(e.target.classList.contains('csz')){const n=+e.target.dataset.n,i=cart[n];if(i){const z=e.target.value,k=cart.find((x,j)=>j!==n&&x.id===i.id&&x.s===z&&x.c===i.c);if(k){k.q+=i.q;cart.splice(n,1)}else i.s=z;save();route(true)}return}if(e.target.id==='so'){const d=e.target.dataset;goTo(shopUrl(e.target.value,d.pr,d.sz,d.col))}else if(e.target.classList.contains('fs')){goTo(shopUrl(($('#so')||{}).value,$('#fp').value,($('#fz')||{}).value,$('#fc').value))}});
-document.addEventListener('change',e=>{if(e.target.id==='di'){const v=e.target.value.trim(),t=tot(v);if($('#sv'))$('#sv').textContent=!t.isFree?'':v?'🎉 এই অর্ডারে আপনার মোট সাশ্রয়: '+M(t.disc+t.dc)+(t.disc?' (ছাড় '+M(t.disc)+' + ফ্রি ডেলিভারি '+M(t.dc)+')':' (ফ্রি ডেলিভারি)'):'ডেলিভারি ফ্রি — জেলা দিলে আপনার সাশ্রয় দেখা যাবে';$('#dl').innerHTML=v?t.ft:'জেলা দিলে দেখা যাবে';$('#tt').textContent=M(v?t.t:t.net);if($('#pay'))$('#pay').textContent=M(v?t.t:t.net);const ar=$('#ar');ar.innerHTML=v?'<option value="">উপজেলা / থানা বেছে নিন</option>'+(BD[v]||[]).map(u=>`<option value="${u}">${u}</option>`).join('')+'<option value="__o">অন্য এলাকা (নিজে লিখব)</option>':'<option value="">আগে জেলা বেছে নিন</option>';ar.disabled=!v;$('#ar2').hidden=true;$('#ar2').value=''}if(e.target.id==='ar'){$('#ar2').hidden=e.target.value!=='__o'}if(e.target.name==='pm'){const bk=e.target.value==='bkash';$('#bk').hidden=!bk;$('#po').textContent=bk?'Place order (বিকাশ পেমেন্ট করেছি)':'Place order';const d=$('#di').value.trim();$('#pay').textContent=M(d?tot(d).t:tot().net)}});
+document.addEventListener('change',e=>{if(e.target.id==='di'){const v=e.target.value.trim(),t=tot(v);if($('#sv'))$('#sv').textContent=!t.isFree?'':v?'🎉 এই অর্ডারে আপনার মোট সাশ্রয়: '+M(t.disc+t.dc)+(t.disc?' (ছাড় '+M(t.disc)+' + ফ্রি ডেলিভারি '+M(t.dc)+')':' (ফ্রি ডেলিভারি)'):'ডেলিভারি ফ্রি — জেলা দিলে আপনার সাশ্রয় দেখা যাবে';$('#dl').innerHTML=v?t.ft:(t.isFree?'<span class="fre">FREE</span>':'জেলা বেছে নিলে ডেলিভারি চার্জ যোগ হবে');$('#tt').textContent=M(v?t.t:t.net);if($('#pay'))$('#pay').textContent=M(v?t.t:t.net);const ttl=$('#ttl'),ttn=$('#ttn');if(ttl)ttl.textContent=(v||t.isFree)?'Total':'Total (ডেলিভারি ছাড়া)';if(ttn)ttn.hidden=!!(v||t.isFree);const ar=$('#ar');ar.innerHTML=v?'<option value="">উপজেলা / থানা বেছে নিন</option>'+(BD[v]||[]).map(u=>`<option value="${u}">${u}</option>`).join('')+'<option value="__o">অন্য এলাকা (নিজে লিখব)</option>':'<option value="">আগে জেলা বেছে নিন (Select district first)</option>';ar.disabled=!v;$('#ar2').hidden=true;$('#ar2').value=''}if(e.target.id==='ar'){$('#ar2').hidden=e.target.value!=='__o'}if(e.target.name==='pm'){const bk=e.target.value==='bkash';$('#bk').hidden=!bk;$('#po').textContent=bk?'Place order (বিকাশ পেমেন্ট করেছি)':'Place order';const d=$('#di').value.trim();$('#pay').textContent=M(d?tot(d).t:tot().net)}});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target.id,er=$('#er');
  if(f==='sf'){goTo('#/shop?q='+encodeURIComponent($('#sq').value.trim()));$('#sf').hidden=true}
  if(f==='sf2'){goTo('#/shop?q='+encodeURIComponent($('#sq2').value.trim()));$('#sq2').blur()}
@@ -259,11 +259,13 @@ function render(){
     var exact=sugMatch(q,7);
     if(exact.length)html+=exact.map(itemHTML).join('');
     else html+='<div class="sug-none">“'+esc(q)+'” লিখে কোনো প্রোডাক্ট পাওয়া যায়নি</div>';
+    if(exact.length)html+='<a class="sug-it sug-all" role="option" href="#/shop?q='+encodeURIComponent(q)+'">সব রেজাল্ট দেখুন →</a>';
     var cats=catSuggest(q);
     if(cats.length&&exact.length<4)html+=cats.map(catHTML).join('');
-    var smart2=smartSuggest(q,exact,exact.length?3:4);
+    var exactCats={};exact.forEach(function(p){exactCats[p.c]=1});
+    var smart2=smartSuggest(q,exact,exact.length?3:4).filter(function(p){return !exact.length||exactCats[p.c]});
     if(smart2.length)html+='<div class="sug-h"><span>আপনার জন্য সাজেশন</span></div>'+smart2.map(itemHTML).join('');
-    html+='<a class="sug-it sug-all" role="option" href="#/shop?q='+encodeURIComponent(q)+'">সব রেজাল্ট দেখুন →</a>';
+    if(!exact.length)html+='<a class="sug-it sug-all" role="option" href="#/shop?q='+encodeURIComponent(q)+'">সব রেজাল্ট দেখুন →</a>';
   }
   b.innerHTML=html;b.hidden=false;active=-1;
   cur.setAttribute('aria-expanded','true');cur.setAttribute('aria-controls','sugBox');
@@ -320,6 +322,3 @@ addEventListener('resize',place);
 document.addEventListener('scroll',place,true);
 })();
 /*search-suggest:end*/
-(function(){const s=document.createElement('style');s.textContent='#dr nav{width:min(50%,260px)!important}';document.head.appendChild(s)})();
-document.addEventListener('click',e=>{const d=document.getElementById('dr');if(d&&!d.hidden&&e.target===d)d.hidden=true});
-(function(){const s=document.createElement('style');s.textContent='#dm .mcon{margin-top:auto;padding-top:.9rem;border-top:1px solid var(--line)}#dm .mcon p{margin:0 0 .6rem;font-size:.8rem;color:var(--mut);letter-spacing:.04em}#dm .mcs{display:flex;flex-wrap:wrap;gap:.5rem}#dm .mcs a.soc{padding:0!important;border:1px solid var(--line)!important;border-radius:50%;width:38px;height:38px;justify-content:center}#dm .mcs .soc span{display:none}#dm .mcs .soc svg{width:1.2rem;height:1.2rem}';document.head.appendChild(s);const dm=document.getElementById('dm');if(!dm)return;const add=()=>{if(dm.querySelector('.mcon'))return;const h=socHTML();if(!h)return;const d=document.createElement('div');d.className='mcon';d.innerHTML='<p>Connect with us</p><div class="mcs">'+h+'</div>';dm.appendChild(d)};add();new MutationObserver(add).observe(dm,{childList:true});const so=document.getElementById('soc');if(so)new MutationObserver(()=>{const m=dm.querySelector('.mcs');if(m)m.innerHTML=socHTML()}).observe(so,{childList:true})})();

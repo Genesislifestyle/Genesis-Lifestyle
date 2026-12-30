@@ -290,8 +290,13 @@
   .tabs-wrap{display:flex;align-items:center;gap:.5rem;position:sticky;top:3.9rem;z-index:20;background:rgba(14,13,11,.94);backdrop-filter:blur(6px);padding:.7rem 0;margin:0 0 1.4rem;border-bottom:1px solid var(--line)}
   .tabs-wrap .tabs{position:static;flex:1;min-width:0;margin:0;padding:.2rem 0;border-bottom:0;background:transparent;scroll-behavior:smooth}
   .tab-arrow{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--gold);background:var(--gold);color:#14120F;font-size:1.6rem;font-weight:800;cursor:pointer;display:grid;place-items:center;line-height:1;padding:0 0 3px}
-  .tab-arrow:hover{filter:brightness(1.1)}
-  .tab-arrow:disabled{opacity:.3;cursor:default;background:transparent;color:var(--mut);border-color:var(--line);filter:none}
+  .tab-arrow:hover:not(:disabled){filter:brightness(1.1)}
+  .tab-arrow:disabled{opacity:.8;cursor:default;background:#2a2519;color:#d8c690;border-color:#7a683c;filter:none}
+  .tabs-wrap .tabs{scroll-snap-type:x proximity}
+  .tabs-wrap .tab{scroll-snap-align:start}
+  button.primary:disabled,button.secondary:disabled{opacity:.55;cursor:wait}
+  .small{line-height:1.55;overflow-wrap:break-word}
+  #tab-settings label,#tab-settings .small{overflow-wrap:break-word;white-space:normal}
   @media(max-width:700px){.tabs-wrap{top:3.4rem;margin-bottom:1rem}.tab-arrow{width:38px;height:38px;font-size:1.4rem}}
 </style>
 </head>
@@ -385,7 +390,7 @@
             <label>Category</label>
             <select id="p_category">
               <option>Winter Collection</option>
-              <option>Panjabi</option>
+              <option selected>Panjabi</option>
               <option>Shirts</option>
               <option>Pants</option>
               <option>Polos</option>
@@ -423,7 +428,7 @@
         <input type="file" id="p_images" accept="image/*" multiple>
         <div class="imgrow" id="p_imgPreview"></div>
         <button class="primary" id="p_saveBtn">Save product</button>
-        <button class="secondary" id="p_cancelBtn" style="margin-top:1rem;margin-left:.5rem">Cancel edit</button>
+        <button class="secondary hidden" id="p_cancelBtn" style="margin-top:1rem;margin-left:.5rem">Cancel edit</button>
         <div class="msg" id="p_msg"></div>
       </div>
 
@@ -532,12 +537,12 @@
       </div>
       <div class="card">
         <h3 style="margin-top:0">ডেলিভারি ও অফার</h3>
-        <p class="small">ফ্রি ডেলিভারি এখন বন্ধ (OFF) আছে। চালু করলে সাইটের সব জায়গায় ফ্রি ডেলিভারির লেখা আসবে এবং চেকআউটে চার্জ ০ হবে। বন্ধ থাকলে নিচের চার্জ অনুযায়ী হিসাব হবে। ডেলিভারি পেজ ও FAQ-র লেখাও এখান থেকেই তৈরি হয়, তাই গরমিল হবে না।</p>
+        <p class="small">ফ্রি ডেলিভারি এখন বন্ধ (OFF) আছে। চালু করলে সাইটে ফ্রি ডেলিভারির লেখা আসবে, চেকআউটে চার্জ ০ হবে।<br>বন্ধ থাকলে নিচের চার্জ অনুযায়ী হিসাব হবে। ডেলিভারি পেজ ও FAQ-র লেখাও এখান থেকেই তৈরি হয়।</p>
         <label style="display:flex;gap:.6rem;align-items:center;margin:.6rem 0"><input type="checkbox" id="st_free" style="width:auto"> সব অর্ডারে ডেলিভারি ফ্রি (ON)</label>
         <div class="ofgrid">
           <div><label>বগুড়ার ভেতরে চার্জ (৳)</label><input id="st_inside" type="number" min="0" value="80"></div>
           <div><label>বগুড়ার বাইরে চার্জ (৳)</label><input id="st_outside" type="number" min="0" value="140"></div>
-          <div><label>কত টাকার অর্ডারে ফ্রি (০ = এই অফার বন্ধ)</label><input id="st_freeabove" type="number" min="0" value="0"></div>
+          <div><label>কত টাকার অর্ডারে ফ্রি ডেলিভারি (০ = বন্ধ)</label><input id="st_freeabove" type="number" min="0" value="0"></div>
         </div>
         <label>ডেলিভারির শর্ত / বাড়তি লেখা (ঐচ্ছিক, ডেলিভারি পেজ ও FAQ-তে দেখাবে)</label>
         <textarea id="st_terms" rows="2" maxlength="300" placeholder="যেমন: ঈদ অফার ৩১ মার্চ পর্যন্ত চলবে।"></textarea>
@@ -627,7 +632,7 @@
       <div class="card">
         <h3 style="margin-top:0">Orders</h3>
         <div class="ochips" id="ordChips"></div>
-        <input id="ordSearch" type="search" placeholder="নাম, ফোন নম্বর বা অর্ডার নম্বর দিয়ে খুঁজুন" autocomplete="off">
+        <input id="ordSearch" type="search" placeholder="নাম, ফোন, অর্ডার নম্বর, ঠিকানা বা পণ্যের নাম দিয়ে খুঁজুন" autocomplete="off">
         <div class="otool"><select id="ordFilter"><option value="all">সব অর্ডার</option><option value="new">New</option><option value="confirmed">Confirmed</option><option value="processing">Processing</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select><select id="ordMonth"><option value="all">সব মাস</option></select><button class="tb tb-pr" id="printNew" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5M7 18H5a2 2 0 01-2-2v-5a2 2 0 012-2h14a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/></svg><span>New অর্ডার প্রিন্ট</span></button><button class="tb tb-sh" id="shBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg><span>Google Sheet</span></button><button class="tb tb-csv" id="csvBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg><span>Excel/CSV নামান</span></button><button class="tb tb-bk" id="bkBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg><span>পুরো ব্যাকআপ নিন</span></button></div>
         <p class="small" id="bkInfo" style="margin:.2rem 0 .6rem"></p>
         <div class="tscroll"><table>
@@ -648,34 +653,75 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const loginScreen = document.getElementById('loginScreen');
 const LOADED = {}; // tab data loaded OK; saves blocked until then so defaults cannot wipe saved data
 function notLoaded(msgEl){ msgEl.className = 'msg err'; msgEl.textContent = 'ডেটা এখনো লোড হয়নি — একটু অপেক্ষা করে আবার চেষ্টা করুন।'; }
+// #24: save button double-click guard — click er por disable, sesh/error hole abar enable
+function guardBtn(btn, fn){
+  if(!btn) return;
+  const SAVE_MSG = {p_saveBtn:'p_msg', of_save:'of_msg', bn_save:'bn_msg', cb_save:'cb_msg',
+    st_save:'st_msg', ai_save:'ai_msg', ai_key_save:'ai_key_msg'};
+  btn.addEventListener('click', async (ev) => {
+    if(btn.disabled) return;
+    btn.disabled = true;
+    try{ await fn(ev); }
+    catch(e){
+      const m = typeof document !== 'undefined' && document.getElementById(SAVE_MSG[btn.id] || '');
+      if(m){ m.className = 'msg err'; m.textContent = 'সেভ হয়নি — সংযোগ দেখে আবার চেষ্টা করুন।'; }
+    }
+    finally { btn.disabled = false; }
+  });
+}
+let PRODUCTS_STATE = 'loading', ORDERS_STATE = 'loading'; // 'loading' | 'ok' | 'error' (#26)
 const app = document.getElementById('app');
 
+let SESSION_ACTIVE = false, MANUAL_LOGOUT = false;
+function showApp(){
+  if(SESSION_ACTIVE) return;
+  SESSION_ACTIVE = true;
+  loginScreen.classList.add('hidden');
+  app.classList.remove('hidden');
+  loadProducts();
+  loadOrders();
+  loadOffers();
+  loadBanner();
+  loadReviews(); loadProductReviewsAdmin();
+  loadCombo();
+  loadSiteSettings();
+  loadAi();
+}
+function showLogin(expired){
+  const wasActive = SESSION_ACTIVE;
+  SESSION_ACTIVE = false;
+  loginScreen.classList.remove('hidden');
+  app.classList.add('hidden');
+  if(expired && wasActive) document.getElementById('loginMsg').textContent = 'সেশন শেষ হয়ে গেছে — আবার লগইন করুন।';
+}
 async function checkSession(){
-  const { data } = await sb.auth.getSession();
-  if(data.session){
-    loginScreen.classList.add('hidden');
-    app.classList.remove('hidden');
-    loadProducts();
-    loadOrders();
-    loadOffers();
-    loadBanner();
-    loadReviews(); loadProductReviewsAdmin();
-    loadCombo();
-    loadSiteSettings();
-    loadAi();
-  } else {
-    loginScreen.classList.remove('hidden');
-    app.classList.add('hidden');
+  try{
+    const { data } = await sb.auth.getSession();
+    if(data.session) showApp(); else showLogin(false);
+  }catch(e){
+    showLogin(false);
+    document.getElementById('loginMsg').textContent = 'সংযোগে সমস্যা হয়েছে — ইন্টারনেট দেখে পেজ রিফ্রেশ করুন।';
   }
 }
+// #26: session expire/logout hole login screen e ferot
+sb.auth.onAuthStateChange((event, session) => {
+  if(event === 'SIGNED_OUT' || !session){
+    if(SESSION_ACTIVE) showLogin(!MANUAL_LOGOUT);
+    MANUAL_LOGOUT = false;
+  } else if((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session){
+    showApp();
+  }
+});
 
 document.getElementById('loginBtn').addEventListener('click', async () => {
   const email = document.getElementById('loginEmail').value.trim();
   const password = document.getElementById('loginPassword').value;
   const msg = document.getElementById('loginMsg');
   msg.textContent = '';
-  const { error } = await sb.auth.signInWithPassword({ email, password });
-  if(error){ msg.textContent = error.message; return; }
+  try{
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if(error){ msg.textContent = error.message; return; }
+  }catch(e){ msg.textContent = 'সংযোগে সমস্যা হয়েছে — আবার চেষ্টা করুন।'; return; }
   checkSession();
 });
 
@@ -684,8 +730,9 @@ document.getElementById('loginBtn').addEventListener('click', async () => {
 }));
 
 document.getElementById('logoutBtn').addEventListener('click', async () => {
-  await sb.auth.signOut();
-  checkSession();
+  MANUAL_LOGOUT = true;
+  try{ await sb.auth.signOut(); }catch(e){}
+  showLogin(false);
 });
 
 document.querySelectorAll('.tab').forEach(t => {
@@ -717,8 +764,33 @@ function updateTabArrows(){
   tabPrev.disabled = adminTabs.scrollLeft <= 4;
   tabNext.disabled = adminTabs.scrollLeft >= max - 4;
 }
-tabPrev.addEventListener('click', () => adminTabs.scrollBy({left: -Math.max(220, adminTabs.clientWidth * .7), behavior:'smooth'}));
-tabNext.addEventListener('click', () => adminTabs.scrollBy({left: Math.max(220, adminTabs.clientWidth * .7), behavior:'smooth'}));
+// #25: ek page sore giye tab er shuru te align — majhkhan theke kata porbe na
+function tabScrollTarget(positions, viewWidth, cur, dir, max){
+  max = Math.max(0, max || 0);
+  if(dir > 0){
+    const ideal = cur + viewWidth;
+    if(ideal >= max) return max;
+    let t = cur;
+    positions.forEach(l => { if(l <= ideal && l > t) t = l; });
+    return t > cur ? t : Math.min(max, ideal);
+  }
+  const ideal = cur - viewWidth;
+  if(ideal <= 0) return 0;
+  let t = cur;
+  positions.slice().reverse().forEach(l => { if(l >= ideal && l < t) t = l; });
+  return t < cur ? t : Math.max(0, ideal);
+}
+function scrollTabs(dir){
+  const base = adminTabs.getBoundingClientRect().left;
+  const positions = Array.from(adminTabs.querySelectorAll('.tab')).map(t =>
+    Math.round(t.getBoundingClientRect().left - base + adminTabs.scrollLeft));
+  const max = adminTabs.scrollWidth - adminTabs.clientWidth;
+  const left = tabScrollTarget(positions, adminTabs.clientWidth, adminTabs.scrollLeft, dir, max);
+  adminTabs.scrollTo({left, behavior:'smooth'});
+  setTimeout(updateTabArrows, 400);
+}
+tabPrev.addEventListener('click', () => scrollTabs(-1));
+tabNext.addEventListener('click', () => scrollTabs(1));
 adminTabs.addEventListener('scroll', updateTabArrows, {passive:true});
 window.addEventListener('resize', updateTabArrows);
 new MutationObserver(updateTabArrows).observe(document.getElementById('app'), {attributes:true, attributeFilter:['class']});
@@ -820,11 +892,20 @@ function renderProdChips(data){
 }
 document.getElementById('prodSearch').addEventListener('input', e => { PQ = e.target.value; applyProdFilter(); });
 async function loadProducts(){
-  const { data, error } = await sb.from('products').select('*').order('category').order('id');
   const body = document.getElementById('productsBody');
+  let data, error;
+  try{
+    ({ data, error } = await sb.from('products').select('*').order('category').order('id'));
+  }catch(e){ error = e; }
   body.innerHTML = '';
-  if(error){ body.innerHTML = '<tr><td colspan="9">Error: '+esc(error.message)+'</td></tr>'; return; }
-  allProducts = data; renderDash();
+  if(error){
+    PRODUCTS_STATE = 'error';
+    body.innerHTML = '<tr><td colspan="9">প্রোডাক্ট লোড করা যায়নি: '+esc(error.message || error)+' — পেজ রিফ্রেশ করুন।</td></tr>';
+    renderDash(); try{ renderComboList(); }catch(e){}
+    return;
+  }
+  PRODUCTS_STATE = 'ok';
+  allProducts = data; renderDash(); try{ renderComboList(); }catch(e){}
   try{ if(allOrders.length && document.getElementById('ordersBody').children.length) renderOrders(); }catch(e){}
   for(const p of data){
     const tr = document.createElement('tr');
@@ -875,6 +956,7 @@ function editProduct(id, data){
   const p = data.find(x => x.id === id);
   if(!p) return;
   document.getElementById('formTitle').textContent = 'Edit product — ' + p.id;
+  document.getElementById('p_cancelBtn').classList.remove('hidden');
   document.getElementById('p_editing_id').value = p.id;
   document.getElementById('p_id').value = p.id;
   document.getElementById('p_id').disabled = true;
@@ -899,6 +981,7 @@ document.getElementById('p_cancelBtn').addEventListener('click', resetForm);
 
 function resetForm(){
   document.getElementById('formTitle').textContent = 'Add new product';
+  document.getElementById('p_cancelBtn').classList.add('hidden');
   document.getElementById('p_editing_id').value = '';
   document.getElementById('p_id').value = '';
   document.getElementById('p_active').value = 'true';
@@ -920,7 +1003,7 @@ function resetForm(){
   document.getElementById('p_msg').textContent = '';
 }
 
-document.getElementById('p_saveBtn').addEventListener('click', async () => {
+guardBtn(document.getElementById('p_saveBtn'), async () => {
   const msg = document.getElementById('p_msg');
   msg.className = 'msg';
   msg.textContent = 'Saving...';
@@ -996,9 +1079,18 @@ function payInfo(o){
 }
 
 async function loadOrders(){
-  const { data, error } = await sb.from('orders').select('*').order('created_at', { ascending: false });
   const body = document.getElementById('ordersBody');
-  if(error){ body.innerHTML = '<tr><td colspan="9">Error: '+esc(error.message)+'</td></tr>'; return; }
+  let data, error;
+  try{
+    ({ data, error } = await sb.from('orders').select('*').order('created_at', { ascending: false }));
+  }catch(e){ error = e; }
+  if(error){
+    ORDERS_STATE = 'error';
+    body.innerHTML = '<tr><td colspan="9">অর্ডার লোড করা যায়নি: '+esc(error.message || error)+' — পেজ রিফ্রেশ করুন।</td></tr>';
+    renderDash();
+    return;
+  }
+  ORDERS_STATE = 'ok';
   allOrders = data; fillMonths(); renderChips(); renderOrders(); renderDash(); if(document.getElementById('anKpis')) renderAnalytics();
 }
 
@@ -1009,10 +1101,17 @@ function fillMonths(){
   sel.innerHTML = '<option value="all">সব মাস</option>' + ms.map(m => `<option value="${m}">${m}</option>`).join('');
   if(ms.includes(cur)) sel.value = cur;
 }
+function orderMatches(o, q){
+  q = String(q || '').trim().toLowerCase();
+  if(!q) return true;
+  const items = (o.items || []).map(it => [it.name, it.id, it.size, it.color].filter(Boolean).join(' ')).join(' ');
+  return [o.customer_name, o.phone, o.order_number, o.id, o.address, items]
+    .some(v => String(v || '').toLowerCase().includes(q));
+}
 function shownOrders(){
   const f = document.getElementById('ordFilter').value, m = document.getElementById('ordMonth').value;
   const q = (document.getElementById('ordSearch').value || '').trim().toLowerCase();
-  return allOrders.filter(o => (f==='all' || o.status===f) && (m==='all' || monthKey(o.created_at)===m) && (!q || [o.customer_name, o.phone, o.order_number, o.id].some(v => String(v||'').toLowerCase().includes(q))));
+  return allOrders.filter(o => (f==='all' || o.status===f) && (m==='all' || monthKey(o.created_at)===m) && orderMatches(o, q));
 }
 const NEXT = { new: ['confirmed','নিশ্চিত করুন'], confirmed: ['processing','প্যাক শুরু করুন'], processing: ['shipped','পাঠানো হয়েছে'], shipped: ['delivered','ডেলিভারি হয়েছে'] };
 const STL = [['all','সব'],['new','New'],['confirmed','Confirmed'],['processing','Processing'],['shipped','Shipped'],['delivered','Delivered'],['cancelled','Cancelled']];
@@ -1175,8 +1274,11 @@ document.getElementById('printNew').addEventListener('click', () => {
 // ---------- OFFERS ----------
 async function loadOffers(){
   const box = document.getElementById('offerList');
-  const { data, error } = await sb.from('coupons').select('*').order('created_at', { ascending: false });
-  if(error){ box.textContent = 'Error: ' + error.message + ' (coupons.sql চালানো হয়েছে?)'; return; }
+  let data, error;
+  try{
+    ({ data, error } = await sb.from('coupons').select('*').order('created_at', { ascending: false }));
+  }catch(e){ error = e; }
+  if(error){ box.textContent = 'অফার লোড করা যায়নি: ' + (error.message || error) + ' (coupons.sql চালানো হয়েছে?) — পেজ রিফ্রেশ করুন।'; return; }
   if(!data.length){ box.textContent = 'এখনো কোনো অফার নেই।'; return; }
   box.innerHTML = '';
   data.forEach(c => {
@@ -1204,7 +1306,7 @@ async function loadOffers(){
     if(error) alert(error.message); else loadOffers();
   }));
 }
-document.getElementById('of_save').addEventListener('click', async () => {
+guardBtn(document.getElementById('of_save'), async () => {
   const msg = document.getElementById('of_msg'), g = id => document.getElementById(id).value.trim();
   const code = g('of_code').toUpperCase().replace(/\s+/g, ''), value = parseInt(g('of_value'), 10);
   msg.className = 'msg';
@@ -1226,15 +1328,18 @@ const BN_DEF = { on: true, speed: 2, msgs: ['জেনেসিস লাইফ�
 async function loadBanner(){
   const msg = document.getElementById('bn_msg'); msg.className = 'msg';
   let v = BN_DEF;
-  const { data, error } = await sb.from('site_settings').select('value').eq('key', 'announcement').maybeSingle();
-  if(error){ msg.textContent = 'Error: ' + error.message + ' (site-settings.sql চালানো হয়েছে?)'; }
+  let data, error;
+  try{
+    ({ data, error } = await sb.from('site_settings').select('value').eq('key', 'announcement').maybeSingle());
+  }catch(e){ error = e; }
+  if(error){ msg.className = 'msg err'; msg.textContent = 'ঘোষণা লোড করা যায়নি: ' + (error.message || error) + ' (site-settings.sql চালানো হয়েছে?) — পেজ রিফ্রেশ করুন।'; }
   else if(data && data.value && Array.isArray(data.value.msgs)) v = data.value;
   document.getElementById('bn_on').checked = v.on !== false;
   document.getElementById('bn_msgs').value = (v.msgs || []).join('\n');
   document.getElementById('bn_speed').value = [1,2,3].includes(+v.speed) ? String(+v.speed) : '2';
   if(!error) LOADED.banner = true;
 }
-document.getElementById('bn_save').addEventListener('click', async () => {
+guardBtn(document.getElementById('bn_save'), async () => {
   const msg = document.getElementById('bn_msg'); msg.className = 'msg';
   if(!LOADED.banner){ notLoaded(msg); return; }
   const msgs = document.getElementById('bn_msgs').value.split('\n').map(x => x.trim()).filter(Boolean);
@@ -1252,8 +1357,11 @@ document.getElementById('bn_save').addEventListener('click', async () => {
 let CMB = { on: false, ids: [], d2: 100, d3: 200, free: false };
 async function loadCombo(){
   const msg = document.getElementById('cb_msg'); msg.className = 'msg'; msg.textContent = '';
-  const { data, error } = await sb.from('site_settings').select('value').eq('key', 'combo').maybeSingle();
-  if(error){ msg.textContent = 'Error: ' + error.message + ' (combo-offer.sql চালানো হয়েছে?)'; }
+  let data, error;
+  try{
+    ({ data, error } = await sb.from('site_settings').select('value').eq('key', 'combo').maybeSingle());
+  }catch(e){ error = e; }
+  if(error){ msg.className = 'msg err'; msg.textContent = 'কম্বো লোড করা যায়নি: ' + (error.message || error) + ' (combo-offer.sql চালানো হয়েছে?) — পেজ রিফ্রেশ করুন।'; }
   else if(data && data.value && typeof data.value === 'object'){
     const v = data.value;
     CMB = { on: v.on === true, ids: Array.isArray(v.ids) ? v.ids : [], d2: +v.d2 || 0, d3: +v.d3 || 0, free: v.free === true };
@@ -1267,7 +1375,7 @@ async function loadCombo(){
 function renderComboList(){
   const box = document.getElementById('cb_list');
   const list = (allProducts || []).slice().sort((a, b) => String(a.category).localeCompare(String(b.category)) || String(a.name).localeCompare(String(b.name)));
-  if(!list.length){ box.textContent = 'পণ্য লোড হচ্ছে...'; return; }
+  if(!list.length){ box.textContent = PRODUCTS_STATE === 'error' ? 'পণ্য লোড করা যায়নি — পেজ রিফ্রেশ করুন।' : (PRODUCTS_STATE === 'ok' ? 'কোনো পণ্য নেই।' : 'পণ্য লোড হচ্ছে...'); return; }
   box.innerHTML = list.map(p => `<label style="display:flex;gap:.6rem;align-items:center;margin:.3rem 0;font-weight:400"><input type="checkbox" class="cb_p" value="${esc(p.id)}" style="width:auto" ${CMB.ids.includes(p.id) ? 'checked' : ''}> <span>${esc(p.name)} <small style="opacity:.65">(${esc(p.id)} · ${esc(p.category)} · ৳${esc(p.price)})</small></span></label>`).join('');
   cbPrev();
 }
@@ -1277,7 +1385,7 @@ function cbPrev(){
 }
 document.getElementById('cb_d2').addEventListener('input', cbPrev);
 document.getElementById('cb_d3').addEventListener('input', cbPrev);
-document.getElementById('cb_save').addEventListener('click', async () => {
+guardBtn(document.getElementById('cb_save'), async () => {
   const msg = document.getElementById('cb_msg'); msg.className = 'msg';
   if(!LOADED.combo){ notLoaded(msg); return; }
   const ids = Array.from(document.querySelectorAll('.cb_p:checked')).map(x => x.value);
@@ -1336,8 +1444,11 @@ function renderSiteSettings(){
 }
 async function loadSiteSettings(){
   const msg = document.getElementById('st_msg'); msg.className = 'msg'; msg.textContent = '';
-  const { data, error } = await sb.from('site_settings').select('value').eq('key', 'site').maybeSingle();
-  if(error){ msg.textContent = 'Error: ' + error.message + ' (site-settings.sql চালানো হয়েছে?)'; }
+  let data, error;
+  try{
+    ({ data, error } = await sb.from('site_settings').select('value').eq('key', 'site').maybeSingle());
+  }catch(e){ error = e; }
+  if(error){ msg.className = 'msg err'; msg.textContent = 'সেটিংস লোড করা যায়নি: ' + (error.message || error) + ' (site-settings.sql চালানো হয়েছে?) — পেজ রিফ্রেশ করুন।'; }
   else if(data && data.value && typeof data.value === 'object'){
     const v = data.value, d = JSON.parse(JSON.stringify(ST_DEF));
     if(v.hours) Object.assign(d.hours, v.hours);
@@ -1350,10 +1461,25 @@ async function loadSiteSettings(){
   if(!error) LOADED.settings = true;
   renderSiteSettings();
 }
+// #27: settings validation — bhul hours/contact site e jabe na
+function validateSettings(v){
+  if(!v.open || !v.close) return 'খোলা ও বন্ধের সময় দিন।';
+  if(v.open >= v.close) return 'খোলার সময় বন্ধের সময়ের আগে হতে হবে (যেমন সকাল ১১টা – রাত ৯টা)।';
+  if(v.closedCount >= 7) return 'সপ্তাহের ৭ দিনই বন্ধ রাখা যাবে না — অন্তত একদিন খোলা রাখুন।';
+  if(v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email))
+    return 'ইমেইল ঠিকমতো লিখুন (যেমন name@example.com), না হলে খালি রাখুন।';
+  const phoneDigits = String(v.phone || '').replace(/\D/g, '');
+  if(v.phone && (!/^[+\d][\d\s()-]*$/.test(v.phone) || phoneDigits.length < 6 || phoneDigits.length > 15))
+    return 'ফোন নম্বর ঠিকমতো লিখুন (শুধু সংখ্যা, যেমন 01608669888)।';
+  const waDigits = String(v.whatsapp || '').replace(/\D/g, '');
+  if(v.whatsapp && (waDigits.length < 11 || waDigits.length > 15 || waDigits.startsWith('0')))
+    return 'WhatsApp নম্বর দেশের কোডসহ লিখুন (যেমন 8801608669888)।';
+  return '';
+}
 document.getElementById('st_size_add').addEventListener('click', () => {
   document.getElementById('st_size_rows').appendChild(stSizeRow());
 });
-document.getElementById('st_save').addEventListener('click', async () => {
+guardBtn(document.getElementById('st_save'), async () => {
   const msg = document.getElementById('st_msg'); msg.className = 'msg';
   if(!LOADED.settings){ notLoaded(msg); return; }
   const open = document.getElementById('st_open').value, close = document.getElementById('st_close').value;
@@ -1388,6 +1514,9 @@ document.getElementById('st_save').addEventListener('click', async () => {
   if(!value.contact.phone || !value.contact.whatsapp || !value.contact.address){
     msg.textContent = 'ফোন, WhatsApp নম্বর ও ঠিকানা খালি রাখা যাবে না।'; return;
   }
+  const vErr = validateSettings({ open, close, closedCount: value.hours.closed.length,
+    email: value.contact.email, phone: value.contact.phone, whatsapp: value.contact.whatsapp });
+  if(vErr){ msg.className = 'msg err'; msg.textContent = vErr; return; }
   const { error } = await sb.from('site_settings').upsert({ key: 'site', value, updated_at: new Date().toISOString() });
   if(error){ msg.textContent = 'Error: ' + error.message; return; }
   ST = value; msg.textContent = 'সেভ হয়েছে ✓ (সাইটে রিফ্রেশ দিলে দেখা যাবে)';
@@ -1406,8 +1535,10 @@ function aiSyncUI(){
       ? '⚠️ Customer Support ON আছে কিন্তু কোনো API key save করা নেই — একবার key যোগ করলেই হবে, বার বার set করতে হবে না।' : '';
 }
 async function aiAuthHeaders(){
-  const { data } = await sb.auth.getSession();
-  return data.session ? { authorization: 'Bearer ' + data.session.access_token } : {};
+  try{
+    const { data } = await sb.auth.getSession();
+    return data.session ? { authorization: 'Bearer ' + data.session.access_token } : {};
+  }catch(e){ return {}; }
 }
 async function loadAi(){
   let v = null;
@@ -1417,8 +1548,14 @@ async function loadAi(){
     if (r.ok && j.config && typeof j.config === 'object') v = j.config;
   } catch (e) { /* fall through */ }
   if (!v) {
-    const { data, error } = await sb.from('site_settings').select('value').eq('key', 'ai').maybeSingle();
-    v = (!error && data && data.value && typeof data.value === 'object') ? data.value : {};
+    try{
+      const { data, error } = await sb.from('site_settings').select('value').eq('key', 'ai').maybeSingle();
+      v = (!error && data && data.value && typeof data.value === 'object') ? data.value : {};
+    }catch(e){
+      v = {};
+      const m = document.getElementById('ai_msg');
+      if(m){ m.className = 'msg err'; m.textContent = 'Customer Support সেটিংস লোড করা যায়নি — পেজ রিফ্রেশ করুন।'; }
+    }
   }
   if(v && Object.keys(v).length) LOADED.ai = true;
   const cfg = Object.assign({}, AI_DEF, v);
@@ -1557,9 +1694,9 @@ async function saveAiSettings(){
   aiSyncUI();
   return true;
 }
-document.getElementById('ai_save').addEventListener('click', saveAiSettings);
+guardBtn(document.getElementById('ai_save'), saveAiSettings);
 document.getElementById('ai_key_cancel').addEventListener('click', aiKeyFormReset);
-document.getElementById('ai_key_save').addEventListener('click', async () => {
+guardBtn(document.getElementById('ai_key_save'), async () => {
   const msg = document.getElementById('ai_key_msg'); msg.className = 'msg';
   const key = document.getElementById('ai_key').value.trim();
   if (!AI_EDIT_ID && (key.length < 10 || /\s/.test(key))) { msg.textContent = 'সঠিক API key দিন।'; return; }
@@ -1610,8 +1747,11 @@ document.getElementById('ai_test').addEventListener('click', () => runAiTest());
 let RVS = { on: true, items: [] };
 async function loadReviews(){
   const msg = document.getElementById('rv_msg'); msg.className = 'msg'; msg.textContent = '';
-  const { data, error } = await sb.from('site_settings').select('value').eq('key', 'reviews').maybeSingle();
-  if(error){ msg.textContent = 'Error: ' + error.message + ' (reviews.sql চালানো হয়েছে?)'; }
+  let data, error;
+  try{
+    ({ data, error } = await sb.from('site_settings').select('value').eq('key', 'reviews').maybeSingle());
+  }catch(e){ error = e; }
+  if(error){ msg.className = 'msg err'; msg.textContent = 'রিভিউ লোড করা যায়নি: ' + (error.message || error) + ' (reviews.sql চালানো হয়েছে?) — পেজ রিফ্রেশ করুন।'; }
   else if(data && data.value && Array.isArray(data.value.items)) RVS = { on: data.value.on !== false, items: data.value.items };
   document.getElementById('rv_on').checked = RVS.on;
   if(!error) LOADED.reviews = true;
@@ -1645,9 +1785,25 @@ document.getElementById('prv_refresh').addEventListener('click',loadProductRevie
 async function saveReviews(okText){
   const msg = document.getElementById('rv_msg'); msg.className = 'msg';
   if(!LOADED.reviews){ notLoaded(msg); return false; }
-  const { error } = await sb.from('site_settings').upsert({ key: 'reviews', value: RVS, updated_at: new Date().toISOString() });
-  if(error){ msg.textContent = 'Error: ' + error.message; return false; }
-  msg.textContent = okText || 'সেভ হয়েছে ✓'; return true;
+  let error;
+  try{
+    ({ error } = await sb.from('site_settings').upsert({ key: 'reviews', value: RVS, updated_at: new Date().toISOString() }));
+  }catch(e){ error = e; }
+  if(error){ msg.className = 'msg err'; msg.textContent = 'সেভ হয়নি: ' + (error.message || error); return false; }
+  msg.className = 'msg ok'; msg.textContent = okText || 'সেভ হয়েছে ✓'; return true;
+}
+// #23: save fail hole UI + data ager obosthay ferot
+async function saveReviewsOrRollback(prev, okText){
+  const ok = await saveReviews(okText);
+  if(!ok){
+    RVS = prev;
+    document.getElementById('rv_on').checked = RVS.on;
+    renderReviews();
+    const msg = document.getElementById('rv_msg');
+    msg.className = 'msg err';
+    msg.textContent = (msg.textContent ? msg.textContent + ' — ' : 'সেভ হয়নি — ') + 'আগের অবস্থায় ফেরত আনা হয়েছে। আবার চেষ্টা করুন।';
+  }
+  return ok;
 }
 function renderReviews(){
   const box = document.getElementById('rv_list');
@@ -1661,13 +1817,20 @@ function renderReviews(){
       <div class="rvb"><button type="button" class="pr" data-tg="1">${it.on === false ? 'চালু করুন' : 'বন্ধ করুন'}</button><button type="button" class="pr" data-del="1">মুছুন</button></div>`;
     d.querySelectorAll('[data-mv]').forEach(b => b.addEventListener('click', async () => {
       const j = i + parseInt(b.dataset.mv, 10); if(j < 0 || j >= RVS.items.length) return;
-      [RVS.items[i], RVS.items[j]] = [RVS.items[j], RVS.items[i]]; renderReviews(); await saveReviews();
+      const prev = JSON.parse(JSON.stringify(RVS));
+      [RVS.items[i], RVS.items[j]] = [RVS.items[j], RVS.items[i]]; renderReviews();
+      await saveReviewsOrRollback(prev);
     }));
-    d.querySelector('[data-tg]').addEventListener('click', async () => { it.on = it.on === false; renderReviews(); await saveReviews(); });
+    d.querySelector('[data-tg]').addEventListener('click', async () => {
+      const prev = JSON.parse(JSON.stringify(RVS));
+      it.on = it.on === false; renderReviews();
+      await saveReviewsOrRollback(prev);
+    });
     d.querySelector('[data-del]').addEventListener('click', async () => {
       if(!confirm('এই স্ক্রিনশট মুছে ফেলবেন?')) return;
+      const prev = JSON.parse(JSON.stringify(RVS));
       RVS.items.splice(i, 1); renderReviews();
-      if(await saveReviews('মুছে ফেলা হয়েছে ✓')){
+      if(await saveReviewsOrRollback(prev, 'মুছে ফেলা হয়েছে ✓')){
         try{ const m = String(it.url).split('/product-images/')[1]; if(m) await sb.storage.from('product-images').remove([decodeURIComponent(m)]); }catch(e){}
       }
     });
@@ -1687,7 +1850,11 @@ function shrinkImage(file, max0){
     img.src = u;
   });
 }
-document.getElementById('rv_on').addEventListener('change', async e => { RVS.on = e.target.checked; await saveReviews(RVS.on ? 'সেকশন চালু ✓' : 'সেকশন বন্ধ ✓'); });
+document.getElementById('rv_on').addEventListener('change', async e => {
+  const prev = JSON.parse(JSON.stringify(RVS));
+  RVS.on = e.target.checked;
+  await saveReviewsOrRollback(prev, RVS.on ? 'সেকশন চালু ✓' : 'সেকশন বন্ধ ✓');
+});
 document.getElementById('rv_add').addEventListener('click', async () => {
   const msg = document.getElementById('rv_msg'), inp = document.getElementById('rv_files'), btn = document.getElementById('rv_add');
   msg.className = 'msg';
@@ -1989,15 +2156,16 @@ function renderDash(){
     tally[k].q += (it.qty||1); tally[k].v += (it.price||0) * (it.qty||1);
   }));
   const top = Object.entries(tally).sort((a, b) => b[1].q - a[1].q).slice(0, 5);
-  document.getElementById('topProducts').innerHTML = top.length ? top.map(([n, v]) => `<div class="rowl"><span>${esc(n)}</span><span>${v.q} পিস · ${tk(v.v)}</span></div>`).join('') : 'এখনো কোনো বিক্রি নেই।';
+  document.getElementById('topProducts').innerHTML = top.length ? top.map(([n, v]) => `<div class="rowl"><span>${esc(n)}</span><span>${v.q} পিস · ${tk(v.v)}</span></div>`).join('') : (ORDERS_STATE === 'error' ? 'অর্ডার লোড করা যায়নি — পেজ রিফ্রেশ করুন।' : (ORDERS_STATE === 'ok' ? 'এখনো কোনো বিক্রি নেই।' : 'লোড হচ্ছে...'));
   // low stock
   const low = [];
   allProducts.forEach(p => {
+    if(p.active === false) return; // #28: hidden (OFF) product low-stock e na
     const st = p.stock || {};
     Object.keys(st).forEach(z => { const q = parseInt(st[z], 10) || 0; if(q <= 1) low.push({ n: p.name, z, q }); });
   });
   low.sort((a, b) => a.q - b.q);
-  document.getElementById('lowStock').innerHTML = allProducts.length ? (low.length ? low.slice(0, 12).map(l => `<div class="rowl"><span>${esc(l.n)} (${esc(l.z)})</span><span>${l.q === 0 ? '<span class="pill cancelled">শেষ</span>' : l.q + ' পিস'}</span></div>`).join('') + (low.length > 12 ? `<div class="small" style="margin-top:.4rem">আরও ${low.length-12}টি...</div>` : '') : 'সব ঠিক আছে।') : 'লোড হচ্ছে...';
+  document.getElementById('lowStock').innerHTML = PRODUCTS_STATE === 'error' ? 'প্রোডাক্ট লোড করা যায়নি — পেজ রিফ্রেশ করুন।' : (PRODUCTS_STATE === 'ok' ? (low.length ? low.slice(0, 12).map(l => `<div class="rowl"><span>${esc(l.n)} (${esc(l.z)})</span><span>${l.q === 0 ? '<span class="pill cancelled">শেষ</span>' : l.q + ' পিস'}</span></div>`).join('') + (low.length > 12 ? `<div class="small" style="margin-top:.4rem">আরও ${low.length-12}টি...</div>` : '') : 'সব ঠিক আছে।') : 'লোড হচ্ছে...');
 }
 
 renderStockRow('Panjabi', {});

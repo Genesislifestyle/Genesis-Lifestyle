@@ -96,7 +96,7 @@ async function loadProductsFromDB(){
   if(changed)route(true);
  }catch(e){/* keep static fallback silently */}
 }
-function cpUpd(){const d=($('#di')||{value:''}).value.trim(),t=tot(d);if(!$('#tt'))return;const dv=$('#dv'),ds=$('#dsr');if(ds){ds.hidden=!t.cpd;dv.textContent='-'+M(t.cpd)}const cr=$('#cdr');if(cr){cr.hidden=!t.cd;$('#cdv').textContent='-'+M(t.cd)}$('#tt').textContent=M(d?t.t:t.net);if($('#pay'))$('#pay').textContent=M(d?t.t:t.net)}
+function cpUpd(){const d=($('#di')||{value:''}).value.trim(),t=tot(d);if(!$('#tt'))return;const dv=$('#dv'),ds=$('#dsr');if(ds){ds.hidden=!t.cpd;dv.textContent='-'+M(t.cpd)}const cr=$('#cdr');if(cr){cr.hidden=!t.cd;$('#cdv').textContent='-'+M(t.cd)}$('#tt').textContent=M(d?t.t:t.net);if($('#pay'))$('#pay').textContent=M(d?t.t:t.net);const ttl=$('#ttl'),ttn=$('#ttn');if(ttl)ttl.textContent=(d||t.isFree)?'Total':'Total (ডেলিভারি ছাড়া)';if(ttn)ttn.hidden=!!(d||t.isFree)}
 async function cpApply(){const code=($('#cpi').value||'').trim(),m=$('#cpm');if(!code){m.textContent='কুপন কোড লিখুন।';return}if(!sb&&!(await wsb(20))){m.textContent='এখন কুপন যাচাই করা যাচ্ছে না।';return}m.textContent='যাচাই হচ্ছে...';try{const{data,error}=await sb.rpc('check_coupon',{p_code:code,p_sub:tot().sub});if(error||!data){m.textContent='কুপন যাচাই করা যায়নি, আবার চেষ্টা করুন।';return}if(!data.ok){CP=null;cpUpd();m.textContent=data.msg;return}CP={code:data.code,kind:data.kind,value:data.value,min:data.min};cpUpd();m.innerHTML='কুপন প্রয়োগ হয়েছে ✓ <a href="#" data-a="cpclear">বাতিল</a>'}catch(x){m.textContent='কুপন যাচাই করা যায়নি।'}}
 const ANN_DEF={on:true,speed:2,msgs:['জেনেসিস লাইফস্টাইলে আপনাকে স্বাগতম।']};
 let ANN=ANN_DEF,OFFERB='';

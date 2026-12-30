@@ -378,6 +378,35 @@ body[data-route="cart"] main,body[data-route="checkout"] main{padding-bottom:5re
 .dsf .dsgo svg{width:.95rem;height:.95rem;color:#14120F;display:block}
 .dsf .dsgo:hover{background:#f0d38a}
 @media(max-width:999px){#sf .sgo{right:1.05rem;transform:translateY(-62%)}#sf input{padding-right:3.1rem!important}}
+
+/* small fixes 2026-12-30 (#5 #6 #14 #15) */
+.pdtrust{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .8rem;margin:.1rem 0 .8rem;font-size:.9rem}
+.pdtrust .stk{font-size:.82rem;margin:0}
+.pdtrust .oos2{color:#C0392B}
+.pbuy{display:none}
+@media(max-width:760px){
+.pbuy{display:flex;align-items:center;gap:.6rem;position:fixed;left:0;right:0;bottom:0;z-index:14;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(0,0,0,.14);padding:.6rem .8rem calc(.6rem + env(safe-area-inset-bottom,0px))}
+.pbuy b{font-size:1.05rem;white-space:nowrap}
+.pbuy .bt{flex:1;padding:.75rem .4rem;text-align:center}
+body[data-route="product"] main{padding-bottom:5.5rem}
+body[data-route="product"] .wa{bottom:calc(5.75rem + env(safe-area-inset-bottom,0px))}
+footer{padding-bottom:calc(6.5rem + env(safe-area-inset-bottom,0px))}
+}
+@media(min-width:760px){.pd>div:first-child{position:sticky;top:5.5rem;align-self:start}}
+.sl{padding:.3rem .5rem .8rem;scroll-padding-inline:.5rem}
+.slwrap .slnav{z-index:6}
+.slwrap .slnav.prev{left:.15rem}
+.slwrap .slnav.next{right:.15rem}
+.cbw{padding-bottom:.4rem}
+@media(min-width:760px){.sl .cd{flex:0 0 calc((100% - 3rem)/4)}.sl.cbsl .cd{flex:0 0 calc((100% - 2.1rem)/4)}}
+.sug-tx b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cic .ci2 b{min-height:2.5em;display:flex;align-items:flex-start;justify-content:center}
+.cic .ci2 small{line-height:1.3;text-align:center}
+@media(min-width:900px){
+.wyg{grid-template-columns:repeat(5,1fr)}
+.wy,.wy:nth-child(n+4){grid-column:auto;flex-direction:column;border-bottom:0;border-right:1px solid var(--line);padding:1.5rem 1.15rem}
+.wy:last-child{border-right:0}
+}
 </style>
 </head>
 <body>
@@ -392,7 +421,7 @@ body[data-route="cart"] main,body[data-route="checkout"] main{padding-bottom:5re
 <form id="sf" role="search" hidden><input id="sq" type="search" placeholder="Search products" aria-label="Search products" autocomplete="off"><button class="sgo" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></form></header>
 <div id="dr" hidden><nav id="dm" aria-label="Menu"></nav></div>
 <main id="main" tabindex="-1"></main>
-<footer><div class="w fcols">
+<footer><div class="ftrust"><div class="w"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.8"/><path d="M6 9.5h.01M18 14.5h.01"/></svg><b>Cash on Delivery</b><small>পণ্য হাতে পেয়ে চেক করে টাকা দিন</small></span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>bKash Payment</b><small>বিকাশে আগেই পেমেন্টের সুবিধা</small></span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6h12v11h-12zM14.5 10h4l3 3v4h-7"/><circle cx="6.5" cy="17.8" r="1.9"/><circle cx="17.5" cy="17.8" r="1.9"/></svg><b>Steadfast Courier</b><small>সারা বাংলাদেশে ডেলিভারি, ২–৪ দিন</small></span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><b>সহজ এক্সচেঞ্জ</b><small>সাইজ সমস্যা হলে ২৪ ঘণ্টার মধ্যে জানান</small></span></div></div><div class="w fcols">
 <div class="fbrand"><a class="flogo" href="#/"><img src="images/img-02.png" alt="Genesis Lifestyle logo" width="47" height="44"><span class="fln"><span>GENESIS LIFESTYLE</span><em class="ftag">Find your style &amp; your fit.</em></span></a><div class="fgap"></div><ul class="fci"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span id="fAddr">Police Plaza, 5th Floor, Shop No. 511–512, Bogura, Bangladesh</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg><span><a id="fPhone" href="tel:+8801608669888">01608669888</a> <em>(WhatsApp)</em></span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span><a id="fMail" href="mailto:genesislifestyle715@gmail.com">genesislifestyle715@gmail.com</a></span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="fHours">11 AM – 9 PM · Closed on Fridays</span></li></ul><a class="fdir" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Police+Plaza+Bogura">Get directions →</a></div>
 <div><h3>Categories</h3><a href="/category/panjabi">Panjabi — পাঞ্জাবি</a><a href="/category/shirts">Men's Shirts</a><a href="/category/polos">Polo T-shirts</a><a href="/category/t-shirts">T-shirts</a><a href="/category/pants">Pants &amp; Jeans</a><a href="/category/winter-collection">Winter Collection</a><a href="/category/accessories">Accessories &amp; Wallets</a><a href="#/shop?cat=new">New Arrivals</a></div>
 <div><h3>Customer service</h3><a href="#/contact">Contact</a><a href="#/track">Track order</a><a href="#/faq">FAQ</a><a href="#/size">Size guide</a><a href="#/delivery">Delivery information</a><a href="#/returns">Return &amp; exchange</a></div>
