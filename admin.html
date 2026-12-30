@@ -298,6 +298,69 @@
   .small{line-height:1.55;overflow-wrap:break-word}
   #tab-settings label,#tab-settings .small{overflow-wrap:break-word;white-space:normal}
   @media(max-width:700px){.tabs-wrap{top:3.4rem;margin-bottom:1rem}.tab-arrow{width:38px;height:38px;font-size:1.4rem}}
+
+  /* ===== v6 upgrade: sidebar, bottom nav, toast, previews, bulk, customers ===== */
+  :root{--mut:#c9c2ab;--err:#ff9d9d;--ok:#9fe6ae}
+  .small{opacity:1;color:var(--mut);font-size:.84rem}
+  .msg.err{color:var(--err);font-weight:600}.msg.ok{color:var(--ok);font-weight:600}
+  #ai_warn,#ai_last_error{color:var(--err)!important;font-weight:600}
+  button.primary{background:linear-gradient(180deg,#f0d38a,#d9b45c)}
+  button.danger{background:rgba(224,82,82,.14);color:#ff9d9d;border:1px solid rgba(224,82,82,.6);font-weight:700}
+  button.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--ink)}
+  input[type=checkbox]{appearance:none;-webkit-appearance:none;width:46px!important;height:26px;flex:none;border-radius:999px;background:#33302a;border:1px solid #4a453a;position:relative;cursor:pointer;vertical-align:middle;transition:background .15s;margin:0}
+  input[type=checkbox]::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#a39c89;transition:left .15s,background .15s}
+  input[type=checkbox]:checked{background:linear-gradient(180deg,#f0d38a,#d9b45c);border-color:var(--gold)}
+  input[type=checkbox]:checked::after{left:22px;background:#14120F}
+  input[type=checkbox].cb_p,input[type=checkbox].st-closed,input[type=checkbox].bulk-sel{width:24px!important;height:24px;border-radius:7px}
+  input[type=checkbox].cb_p::after,input[type=checkbox].st-closed::after,input[type=checkbox].bulk-sel::after{width:16px;height:16px;top:3px;left:3px}
+  input[type=checkbox].cb_p:checked::after,input[type=checkbox].st-closed:checked::after,input[type=checkbox].bulk-sel:checked::after{left:3px;background:#14120F}
+  input[type=file]{border:1.5px dashed #5a4e2c;background:rgba(226,190,106,.06);border-radius:12px;padding:1rem;color:var(--mut);cursor:pointer}
+  input[type=file]::file-selector-button{background:var(--gold);color:#14120F;border:0;border-radius:8px;padding:.5rem 1rem;font-weight:700;cursor:pointer;margin-right:.8rem}
+  input[type=file].drag{border-color:var(--gold);background:rgba(226,190,106,.16)}
+  .row3{display:grid;grid-template-columns:1fr;gap:1rem}@media(min-width:800px){.row3{grid-template-columns:1fr 1fr 1fr}}
+  .tab-group{font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--mut);padding:.9rem .8rem .3rem;font-weight:700}
+  .empty-state{text-align:center;padding:2rem 1rem;color:var(--mut)}
+  .empty-state .ic{font-size:2rem;display:block;margin-bottom:.5rem}
+  .skel{animation:skelp 1.2s ease-in-out infinite}@keyframes skelp{50%{opacity:.45}}
+  #toasts{position:fixed;right:1rem;bottom:1rem;z-index:200;display:flex;flex-direction:column;gap:.5rem;max-width:min(92vw,380px)}
+  .toast{background:#211d15;border:1px solid var(--gold);color:var(--ink);border-radius:12px;padding:.8rem 1rem;box-shadow:0 14px 34px #000a;font-size:.9rem;white-space:pre-wrap;animation:tin .2s ease}
+  .toast.err{border-color:#e05252}.toast.ok{border-color:#3f9a5f}
+  @keyframes tin{from{transform:translateY(8px);opacity:0}}
+  #stickySave{position:fixed;left:50%;transform:translate(-50%,140%);bottom:1rem;z-index:190;background:#211d15;border:1px solid var(--gold);border-radius:999px;padding:.5rem .5rem .5rem 1.2rem;display:flex;gap:1rem;align-items:center;box-shadow:0 14px 34px #000a;transition:transform .25s;font-size:.88rem}
+  #stickySave.show{transform:translate(-50%,0)}
+  #stickySave button{margin:0;padding:.55rem 1.3rem;border-radius:999px}
+  .preview-strip{background:#000;color:var(--gold);border:1px solid #5a4e2c;border-radius:10px;padding:.55rem 1rem;overflow:hidden;white-space:nowrap;font-weight:600;margin-top:.8rem}
+  .preview-card{border:1px solid #5a4e2c;border-radius:14px;padding:1rem;margin-top:.8rem;background:linear-gradient(180deg,#1d1a13,#14120f)}
+  .chat-prev{max-width:340px;border:1px solid var(--line);border-radius:18px;padding:1rem;background:#100f0c;margin-top:.8rem}
+  .chat-prev .bubble{background:#211d15;border:1px solid #4a4230;border-radius:14px 14px 14px 4px;padding:.7rem .9rem;font-size:.9rem}
+  .bulkbar{display:none;gap:.6rem;flex-wrap:wrap;align-items:center;background:rgba(226,190,106,.1);border:1px solid #5a4e2c;border-radius:12px;padding:.7rem .9rem;margin:.8rem 0}
+  .bulkbar.show{display:flex}.bulkbar select{width:auto;margin:0;min-height:40px;padding:.4rem .7rem}
+  .delta{font-weight:800;font-size:.8rem}.delta.up{color:var(--ok)}.delta.down{color:var(--err)}
+  .spark{display:block;margin-top:.4rem}
+  .chart7 .bar{min-width:14px;background:linear-gradient(180deg,#f0d38a,#c9a24a)}
+  .sev0{background:rgba(224,82,82,.18)!important;color:#ff9d9d!important;border-color:rgba(224,82,82,.6)!important}
+  .sev1{background:rgba(226,190,106,.16)!important;color:var(--gold)!important;border-color:#5a4e2c!important}
+  .qs{display:inline-flex;align-items:center;gap:.25rem;margin:.15rem .3rem .15rem 0}
+  .qs input{width:58px;min-height:34px;padding:.25rem .4rem;text-align:center;margin:0}
+  .qs b{font-size:.78rem;color:var(--mut)}
+  .cost-in{width:84px;min-height:34px;padding:.25rem .4rem;margin:.3rem 0 0}
+  @media(min-width:1024px){
+    .wrap{max-width:none;margin-left:248px;padding:1.8rem 2rem 4rem}
+    .tabs-wrap{position:fixed;left:0;top:0;bottom:0;width:232px;z-index:50;flex-direction:column;align-items:stretch;background:#100f0c;border-right:1px solid var(--line);border-bottom:0;padding:5.2rem .9rem 1rem;overflow-y:auto}
+    .tabs-wrap .tabs{flex-direction:column;overflow:visible;gap:.25rem}
+    .tabs-wrap .tab{width:100%;text-align:left;border-radius:10px;padding:.7rem .9rem;white-space:normal}
+    .tab-arrow{display:none}
+    header{padding-left:1.6rem}
+  }
+  @media(max-width:1023px){
+    .tab-group{display:none}
+    .tabs-wrap{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:60;margin:0;padding:.45rem .4rem calc(.45rem + env(safe-area-inset-bottom));background:rgba(12,11,9,.97);border-top:1px solid #5a4e2c;border-bottom:0}
+    .tab-arrow{display:none}
+    .tabs-wrap .tab{padding:.55rem .85rem;font-size:.84rem}
+    .wrap{padding-bottom:6.5rem}
+    #stickySave{bottom:5.2rem}
+    #toasts{bottom:5.2rem}
+  }
 </style>
 </head>
 <body>
@@ -680,12 +743,7 @@ function showApp(){
   app.classList.remove('hidden');
   loadProducts();
   loadOrders();
-  loadOffers();
-  loadBanner();
-  loadReviews(); loadProductReviewsAdmin();
-  loadCombo();
-  loadSiteSettings();
-  loadAi();
+  /* v6 lazy: baki tab prothom khulle load hobe */
 }
 function showLogin(expired){
   const wasActive = SESSION_ACTIVE;
@@ -751,6 +809,8 @@ document.querySelectorAll('.tab').forEach(t => {
     document.getElementById('tab-ai').classList.toggle('hidden', t.dataset.tab !== 'ai');
     if(t.dataset.tab === 'combo') renderComboList();
     if(t.dataset.tab === 'analytics') loadAnalytics();
+    const LAZY={offers:loadOffers,banner:loadBanner,reviews:()=>{loadReviews();loadProductReviewsAdmin();},combo:loadCombo,settings:loadSiteSettings,ai:loadAi};
+    if(LAZY[t.dataset.tab]&&!LOADED['lazy_'+t.dataset.tab]){LOADED['lazy_'+t.dataset.tab]=1;LAZY[t.dataset.tab]();}
     t.scrollIntoView({behavior:'smooth', block:'nearest', inline:'nearest'});
   });
 });
@@ -2181,6 +2241,187 @@ b.title='লিংক বদলাতে Shift চেপে ক্লিক ক�
 </script>
 <script>
 document.addEventListener('click',function(e){var tr=e.target.closest&&e.target.closest('#ordersBody tr');if(!tr)return;if(e.target.closest('a,button,select,input,textarea,label'))return;if(window.innerWidth>700)return;tr.classList.toggle('open')});
+</script>
+<!--UPGRADE-HTML-->
+<div id="toasts" aria-live="polite"></div>
+<div id="stickySave"><span>সেভ করা হয়নি এমন পরিবর্তন আছে</span><button type="button" class="primary" id="stickySaveBtn">সেভ করুন</button></div>
+<template id="upTpl">
+<div class="card" id="profitCard"><h3 style="margin-top:0">লাভের হিসাব (Profit)</h3><div id="profitBox" class="small">লোড হচ্ছে...</div><p class="small">প্রোডাক্ট তালিকায় প্রতিটি পণ্যের কেনা দাম (cost) বসালে এখানে লাভ দেখাবে। কেনা দাম কাস্টমার দেখতে পায় না।</p></div>
+<div class="card" id="manualCard"><h3 style="margin-top:0">ম্যানুয়াল অর্ডার যোগ করুন (ফোন / Facebook / WhatsApp)</h3>
+<div class="row2"><div><label>কাস্টমারের নাম</label><input id="mo_name"></div><div><label>ফোন</label><input id="mo_phone" inputmode="tel"></div></div>
+<label>ঠিকানা (উপজেলা, জেলা সহ)</label><input id="mo_addr">
+<div class="row3"><div><label>প্রোডাক্ট</label><select id="mo_prod"></select></div><div><label>সাইজ</label><select id="mo_size"></select></div><div><label>পরিমাণ</label><input id="mo_qty" type="number" min="1" value="1"></div></div>
+<div class="row3"><div><label>ডেলিভারি চার্জ (৳)</label><input id="mo_del" type="number" min="0" value="80"></div><div><label>ছাড় (৳)</label><input id="mo_disc" type="number" min="0" value="0"></div><div><label>মোট</label><input id="mo_total" readonly></div></div>
+<label>নোট (ঐচ্ছিক)</label><input id="mo_note" placeholder="যেমন Facebook থেকে অর্ডার">
+<button type="button" class="primary" id="mo_add">অর্ডার যোগ করুন</button> <span class="msg" id="mo_msg"></span></div>
+<div class="card" id="custCard"><h3 style="margin-top:0">কাস্টমার তালিকা (Repeat buyer)</h3><input id="custSearch" type="search" placeholder="নাম বা ফোন দিয়ে খুঁজুন" style="margin-bottom:.8rem"><div id="custList" class="small">লোড হচ্ছে...</div></div>
+<div class="card" id="codCard"><h3 style="margin-top:0">COD টাকার হিসাব (Steadfast reconciliation)</h3><div id="codBox" class="small">লোড হচ্ছে...</div></div>
+<div class="card" id="backupCard"><h3 style="margin-top:0">পুরো ব্যাকআপ ও Restore</h3>
+<p class="small">সব প্রোডাক্ট, অর্ডার, অফার/কুপন ও সেটিংস এক JSON ফাইলে নামবে। Restore করলে সেই ফাইল থেকে ফেরত আসবে (একই ID হলে আপডেট হবে)। Restore-এর আগে অবশ্যই নতুন ব্যাকআপ নিন।</p>
+<button type="button" class="primary" id="fullBkBtn">পুরো ব্যাকআপ নামান (JSON)</button>
+<label style="margin-top:1rem">Restore ফাইল বাছুন</label><input type="file" id="restoreFile" accept="application/json,.json">
+<label style="display:flex;gap:.6rem;align-items:center;margin:.6rem 0"><input type="checkbox" id="restoreOrders"> অর্ডারও restore করুন</label>
+<button type="button" class="secondary" id="restoreBtn">Restore করুন</button> <span class="msg" id="bk2_msg"></span></div>
+</template>
+<script>
+/* ===== v6 upgrade module ===== */
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const escU=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tkU=n=>'৳'+Number(n||0).toLocaleString('en-US');
+/* --- pure helpers (tested) --- */
+function groupCustomers(orders){const m={};(orders||[]).forEach(o=>{const ph=String(o.phone||'').replace(/\D/g,'');if(!ph)return;const c=m[ph]||(m[ph]={phone:o.phone,name:o.customer_name||'',orders:0,spent:0,last:0,delivered:0});c.orders++;if(o.status!=='cancelled')c.spent+=Number(o.total)||0;if(o.status==='delivered')c.delivered++;const t=new Date(o.created_at).getTime()||0;if(t>=c.last){c.last=t;c.name=o.customer_name||c.name;}});return Object.values(m).sort((a,b)=>b.spent-a.spent);}
+function profitCalc(orders,costs){let rev=0,cost=0,known=0,totalQty=0;(orders||[]).filter(o=>o.status!=='cancelled').forEach(o=>{(o.items||[]).forEach(it=>{const q=it.qty||1;totalQty+=q;rev+=(Number(it.price)||0)*q;const c=costs&&costs[it.id];if(c>0){cost+=c*q;known+=q;}});});return{rev,cost,profit:rev-cost,known,totalQty,coverage:totalQty?Math.round(known/totalQty*100):0};}
+function codCalc(orders,received){const list=(orders||[]).filter(o=>o.status==='delivered'&&!/^Payment: bKash/.test(o.notes||''));const rec=new Set(received||[]);let pend=0,got=0;list.forEach(o=>{if(rec.has(o.id))got+=Number(o.total)||0;else pend+=Number(o.total)||0;});return{list,pending:pend,receivedAmt:got};}
+function waTemplate(o){const no=o.order_number||'',tot=tkU(o.total),trk=o.steadfast_tracking||o.steadfast_consignment_id||'';const m={new:`আসসালামু আলাইকুম ${o.customer_name||''}। Genesis Lifestyle থেকে আপনার অর্ডার ${no} (মোট ${tot}) পেয়েছি। সব ঠিক আছে কি?`,confirmed:`আসসালামু আলাইকুম। আপনার অর্ডার ${no} নিশ্চিত হয়েছে। মোট ${tot} (ক্যাশ অন ডেলিভারি)। শীঘ্রই পাঠিয়ে দেব ইনশাআল্লাহ।`,processing:`আসসালামু আলাইকুম। আপনার অর্ডার ${no} প্যাক করা হচ্ছে। মোট ${tot}।`,shipped:`আসসালামু আলাইকুম। আপনার অর্ডার ${no} পাঠানো হয়েছে।${trk?' Steadfast ট্র্যাকিং: '+trk+'।':''} ডেলিভারির সময় ${tot} পরিশোধ করবেন।`,delivered:`আসসালামু আলাইকুম। অর্ডার ${no} ডেলিভারি হয়েছে, ধন্যবাদ! পণ্যটি কেমন লেগেছে জানাবেন, আর ওয়েবসাইটে রিভিউ দিলে খুব উপকার হয়: genesislifestylebd.com`,cancelled:`আসসালামু আলাইকুম। দুঃখিত, আপনার অর্ডার ${no} বাতিল করা হয়েছে। কোনো প্রশ্ন থাকলে জানাবেন।`};return m[o.status]||m.new;}
+function nextSku(id,existing){const m=String(id||'').match(/^(.*?)(\d+)$/);if(!m)return id+'-COPY';let n=parseInt(m[2],10),cand;do{n++;cand=m[1]+String(n).padStart(m[2].length,'0');}while((existing||[]).includes(cand));return cand;}
+function deltaPct(cur,prev){if(!prev)return cur>0?100:0;return Math.round((cur-prev)/prev*100);}
+window.__upTest={groupCustomers,profitCalc,codCalc,waTemplate,nextSku,deltaPct};
+/* --- toast (alert replacement) --- */
+function toast(text,kind){const box=$('toasts');if(!box)return;const d=document.createElement('div');d.className='toast '+(kind||'');d.textContent=text;box.appendChild(d);setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),300);},kind==='err'?6000:4000);}
+window.toast=toast;
+const origAlert=window.alert.bind(window);
+window.alert=function(t){toast(String(t),/error|ভুল|যায়নি|সমস্যা/i.test(String(t))?'err':'ok');};
+/* --- tab groups + icons --- */
+const GROUPS={dash:'বিক্রি',products:'ক্যাটালগ',offers:'মার্কেটিং',settings:'সেটিংস'};
+document.querySelectorAll('#adminTabs .tab').forEach(t=>{t.setAttribute('role','button');t.tabIndex=0;t.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t.click();}});if(GROUPS[t.dataset.tab]){const g=document.createElement('div');g.className='tab-group';g.textContent=GROUPS[t.dataset.tab];t.parentNode.insertBefore(g,t);}});
+/* --- move template cards into tabs --- */
+const tpl=$('upTpl');
+if(tpl){const frag=tpl.content.cloneNode(true);const dash=$('tab-dash'),orders=$('tab-orders'),settings=$('tab-settings');
+dash.appendChild(frag.querySelector('#profitCard'));
+orders.appendChild(frag.querySelector('#manualCard'));orders.appendChild(frag.querySelector('#custCard'));orders.appendChild(frag.querySelector('#codCard'));
+settings.appendChild(frag.querySelector('#backupCard'));tpl.remove();}
+/* cost price field in product form */
+const priceEl=$('p_price');
+if(priceEl&&!$('p_cost')){const lab=document.createElement('label');lab.textContent='কেনা দাম / Cost price (৳) — শুধু আপনার জন্য, সাইটে দেখাবে না';const inp=document.createElement('input');inp.type='number';inp.id='p_cost';inp.min='0';inp.placeholder='যেমন 900';priceEl.parentNode.appendChild(lab);priceEl.parentNode.appendChild(inp);}
+/* previews */
+function addPreview(anchorId,html){const a=$(anchorId);if(!a||$(anchorId+'Prev'))return null;const d=document.createElement('div');d.id=anchorId+'Prev';d.innerHTML=html;a.closest('.card').appendChild(d);return d;}
+const bnPrev=addPreview('bn_msgs','<div class="small" style="margin-top:.8rem">কাস্টমার যেমন দেখবে:</div><div class="preview-strip" id="bnPrevStrip"></div>');
+const ofPrev=addPreview('of_banner','<div class="small" style="margin-top:.8rem">অফার প্রিভিউ:</div><div class="preview-card" id="ofPrevCard"></div>');
+const aiPrev=addPreview('ai_greeting','<div class="small" style="margin-top:.8rem">চ্যাট প্রিভিউ:</div><div class="chat-prev"><b id="aiPrevName" style="color:var(--gold)">Customer Support</b><div class="bubble" id="aiPrevBubble" style="margin-top:.5rem"></div></div>');
+function renderPreviews(){const s=$('bnPrevStrip');if(s)s.textContent=($('bn_on').checked?'':'[বন্ধ] ')+(($('bn_msgs').value||'').split('\n').filter(Boolean).join(' ◆ ')||'ঘোষণা বার');
+const c=$('ofPrevCard');if(c)c.innerHTML='<b style="color:var(--gold)">'+escU($('of_banner').value||'অফার ব্যানার')+'</b>'+($('of_code').value?'<div class="small">কোড: <b>'+escU($('of_code').value.toUpperCase())+'</b> · '+escU($('of_value').value||'')+($('of_kind').value==='percent'?'%':'৳')+' ছাড়'+($('of_min').value?' · ন্যূনতম '+tkU($('of_min').value):'')+'</div>':'');
+const n=$('aiPrevName'),b=$('aiPrevBubble');if(n)n.textContent=($('ai_name').value||'Sajid')+' · Customer Support'+($('ai_on').checked?'':' (বন্ধ)');if(b)b.textContent=$('ai_greeting').value||'আসসালামু আলাইকুম! আমি Genesis Lifestyle থেকে বলছি। কীভাবে সাহায্য করতে পারি?';}
+['bn_msgs','bn_on','of_banner','of_code','of_value','of_kind','of_min','ai_name','ai_greeting','ai_on'].forEach(id=>{const e=$(id);if(e){e.addEventListener('input',renderPreviews);e.addEventListener('change',renderPreviews);}});
+setInterval(renderPreviews,3000);renderPreviews();
+/* sticky save bar */
+let dirty=false;
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#app')&&!/search/i.test(e.target.id||'')){dirty=true;$('stickySave').classList.add('show');}});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button.primary')){dirty=false;setTimeout(()=>$('stickySave').classList.remove('show'),600);}});
+$('stickySaveBtn').addEventListener('click',()=>{const vis=[...document.querySelectorAll('#app > .wrap > div:not(.hidden) button.primary')].find(b=>b.offsetParent!==null);if(vis)vis.click();else toast('এই ট্যাবে সেভ বাটন নেই।');});
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+/* drag-drop images */
+const fileIn=$('p_images');
+if(fileIn){['dragover','dragenter'].forEach(ev=>fileIn.addEventListener(ev,e=>{e.preventDefault();fileIn.classList.add('drag');}));['dragleave','drop'].forEach(ev=>fileIn.addEventListener(ev,e=>{e.preventDefault();fileIn.classList.remove('drag');}));
+fileIn.addEventListener('drop',e=>{const files=[...(e.dataTransfer.files||[])].filter(f=>f.type.startsWith('image/'));if(!files.length)return;const dt=new DataTransfer();files.forEach(f=>dt.items.add(f));fileIn.files=dt.files;fileIn.dispatchEvent(new Event('change',{bubbles:true}));toast(files.length+'টি ছবি যোগ হয়েছে।');});}
+/* --- settings-backed stores: cost prices + COD received --- */
+let COSTS={},COD_REC=[];
+async function loadUpStores(){try{const{data}=await sb.from('site_settings').select('key,value').in('key',['cost_prices','cod_received']);(data||[]).forEach(r=>{if(r.key==='cost_prices')COSTS=r.value||{};if(r.key==='cod_received')COD_REC=Array.isArray(r.value)?r.value:[];});}catch(e){} renderProfit();renderCod();decorateProducts();}
+async function saveStore(key,value){const{error}=await sb.from('site_settings').upsert({key,value,updated_at:new Date().toISOString()});if(error)throw error;}
+/* --- paginated orders + new-order notification + auto-refresh --- */
+let knownOrderIds=null,refreshing=false;
+async function fetchAllOrders(){const all=[];for(let from=0;;from+=1000){const{data,error}=await sb.from('orders').select('*').order('created_at',{ascending:false}).range(from,from+999);if(error)throw error;all.push(...(data||[]));if(!data||data.length<1000)break;}return all;}
+const origLoadOrders=loadOrders;
+loadOrders=async function(){try{const data=await fetchAllOrders();ORDERS_STATE='ok';const fresh=data.filter(o=>knownOrderIds&&!knownOrderIds.has(o.id));knownOrderIds=new Set(data.map(o=>o.id));allOrders=data;fillMonths();renderChips();renderOrders();renderDash();if($('anKpis'))renderAnalytics();renderCustomers();renderCod();renderProfit();fillManualProducts();
+if(fresh.length){toast('🔔 '+fresh.length+'টি নতুন অর্ডার এসেছে! '+(fresh[0].order_number||''),'ok');try{const ctx=new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.value=.08;o.start();o.stop(ctx.currentTime+.35);}catch(e){}if(window.Notification&&Notification.permission==='granted')new Notification('Genesis Lifestyle — নতুন অর্ডার',{body:fresh.length+'টি নতুন অর্ডার এসেছে'});}}
+catch(e){ORDERS_STATE='error';const b=$('ordersBody');if(b)b.innerHTML='<tr><td colspan="9">অর্ডার লোড করা যায়নি: '+escU(e.message||e)+' — পেজ রিফ্রেশ করুন।</td></tr>';renderDash();}};
+setInterval(()=>{if(SESSION_ACTIVE&&!document.hidden&&!refreshing){refreshing=true;loadOrders().finally(()=>refreshing=false);}},30000);
+if(window.Notification&&Notification.permission==='default'){document.addEventListener('click',function once(){Notification.requestPermission().catch(()=>{});document.removeEventListener('click',once);});}
+/* --- bulk actions + WA template + checkbox injection --- */
+const bulkBar=document.createElement('div');bulkBar.className='bulkbar';bulkBar.id='bulkBar';
+bulkBar.innerHTML='<b id="bulkCnt"></b><select id="bulkStatus"><option value="">Status বদলান…</option><option value="confirmed">Confirmed</option><option value="processing">Processing</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select><button type="button" class="secondary" id="bulkPrint">সিলেক্ট করা প্রিন্ট</button><button type="button" class="secondary" id="bulkClear">সিলেকশন মুছুন</button>';
+const ordCard=$('ordersBody').closest('.card');ordCard.insertBefore(bulkBar,ordCard.querySelector('.tscroll'));
+const selSet=new Set();
+function syncBulk(){bulkBar.classList.toggle('show',selSet.size>0);$('bulkCnt').textContent=selSet.size+'টি অর্ডার সিলেক্ট করা';}
+$('bulkClear').addEventListener('click',()=>{selSet.clear();document.querySelectorAll('.bulk-sel').forEach(c=>c.checked=false);syncBulk();});
+$('bulkPrint').addEventListener('click',()=>{const list=allOrders.filter(o=>selSet.has(o.id));if(list.length)printOrders(list);});
+$('bulkStatus').addEventListener('change',async e=>{const st=e.target.value;e.target.value='';if(!st||!selSet.size)return;if(!confirm(selSet.size+'টি অর্ডারের status "'+st+'" করবেন?'))return;let ok=0,fail=0;for(const id of[...selSet]){const{error}=await sb.from('orders').update({status:st}).eq('id',id);if(error)fail++;else{ok++;const o=allOrders.find(x=>x.id===id);if(o)o.status=st;}}toast(ok+'টি আপডেট হয়েছে'+(fail?', '+fail+'টি ব্যর্থ':''),fail?'err':'ok');selSet.clear();syncBulk();renderChips();renderOrders();renderDash();});
+function decorateOrders(){document.querySelectorAll('#ordersBody tr').forEach(tr=>{if(tr.dataset.up)return;const sel=tr.querySelector('.status-select');if(!sel)return;tr.dataset.up='1';const id=sel.dataset.order;const o=allOrders.find(x=>x.id===id);if(!o)return;
+const nameTd=tr.querySelector('td.c-name');if(nameTd){const cb=document.createElement('input');cb.type='checkbox';cb.className='bulk-sel';cb.title='সিলেক্ট করুন';cb.checked=selSet.has(id);cb.addEventListener('change',()=>{cb.checked?selSet.add(id):selSet.delete(id);syncBulk();});nameTd.prepend(cb);}
+const act=tr.querySelector('td.c-act');if(act){const a=document.createElement('a');a.className='pr';a.style.cssText='display:inline-flex;align-items:center;padding:.5rem 1rem;border:1px solid #3f9a5f;border-radius:10px;color:#7be0a0;text-decoration:none;font-weight:700';a.target='_blank';a.rel='noopener';a.textContent='Status WhatsApp';a.href='https://wa.me/'+waNum(o.phone)+'?text='+encodeURIComponent(waTemplate(o));act.appendChild(a);}});}
+new MutationObserver(()=>decorateOrders()).observe($('ordersBody'),{childList:true});
+/* --- manual order --- */
+function fillManualProducts(){const s=$('mo_prod');if(!s)return;const cur=s.value;s.innerHTML=(allProducts||[]).filter(p=>p.active!==false).map(p=>'<option value="'+escU(p.id)+'">'+escU(p.name)+' — '+tkU(p.price)+'</option>').join('');if(cur)s.value=cur;syncManual();}
+function syncManual(){const p=(allProducts||[]).find(x=>x.id===$('mo_prod').value);const sz=$('mo_size');if(p&&sz){const cur=sz.value;sz.innerHTML=sizesFor(p.category).map(z=>'<option>'+escU(z)+'</option>').join('');if(cur)sz.value=cur;}
+const qty=Math.max(1,parseInt($('mo_qty').value,10)||1),del=parseInt($('mo_del').value,10)||0,disc=parseInt($('mo_disc').value,10)||0;
+$('mo_total').value=p?tkU(p.price*qty+del-disc):'';}
+['mo_prod','mo_qty','mo_del','mo_disc'].forEach(id=>{const e=$(id);if(e){e.addEventListener('input',syncManual);e.addEventListener('change',syncManual);}});
+$('mo_add').addEventListener('click',async()=>{const msg=$('mo_msg');const p=(allProducts||[]).find(x=>x.id===$('mo_prod').value);const name=$('mo_name').value.trim(),phone=$('mo_phone').value.trim(),addr=$('mo_addr').value.trim();
+if(!p||!name||!phone||!addr){msg.className='msg err';msg.textContent='নাম, ফোন, ঠিকানা ও প্রোডাক্ট আবশ্যক।';return;}
+const qty=Math.max(1,parseInt($('mo_qty').value,10)||1),del=parseInt($('mo_del').value,10)||0,disc=parseInt($('mo_disc').value,10)||0,sub=p.price*qty;
+const no='GL-'+Date.now().toString(36).toUpperCase();
+const row={order_number:no,customer_name:name,phone,address:addr,items:[{id:p.id,name:p.name,qty,size:$('mo_size').value,color:(p.colors||[])[0]||'',price:p.price}],subtotal:sub,delivery_fee:del,total:sub+del-disc,discount:disc,coupon_code:null,notes:'Payment: Cash on delivery | Manual order'+($('mo_note').value.trim()?' | '+$('mo_note').value.trim():'')};
+$('mo_add').disabled=true;const{error}=await sb.from('orders').insert(row);$('mo_add').disabled=false;
+if(error){msg.className='msg err';msg.textContent='Error: '+error.message;return;}
+msg.className='msg ok';msg.textContent='অর্ডার যোগ হয়েছে ✓ '+no;toast('ম্যানুয়াল অর্ডার যোগ হয়েছে: '+no,'ok');knownOrderIds=null;loadOrders();});
+/* --- customers --- */
+function renderCustomers(){const box=$('custList');if(!box)return;const q=($('custSearch').value||'').trim().toLowerCase();const list=groupCustomers(allOrders).filter(c=>!q||c.name.toLowerCase().includes(q)||String(c.phone).includes(q));
+box.innerHTML=list.length?list.slice(0,50).map(c=>'<div class="rowl"><span><b>'+escU(c.name)+'</b> <span class="small">'+escU(c.phone)+'</span>'+(c.orders>1?' <span class="pill new">Repeat ×'+c.orders+'</span>':'')+'</span><span>'+c.orders+' অর্ডার · '+tkU(c.spent)+' · শেষ: '+(c.last?new Date(c.last).toLocaleDateString('bn-BD'):'-')+' <button type="button" class="secondary cust-go" data-ph="'+escU(c.phone)+'" style="padding:.25rem .7rem">অর্ডার দেখুন</button></span></div>').join(''):'<div class="empty-state"><span class="ic">👥</span>কোনো কাস্টমার পাওয়া যায়নি।</div>';
+box.querySelectorAll('.cust-go').forEach(b=>b.addEventListener('click',()=>{$('ordSearch').value=b.dataset.ph;renderOrders();window.scrollTo({top:0,behavior:'smooth'});}));}
+$('custSearch').addEventListener('input',renderCustomers);
+/* --- profit + COD --- */
+function renderProfit(){const box=$('profitBox');if(!box)return;const r=profitCalc(allOrders,COSTS);
+box.innerHTML='<div class="kpis" style="margin:0"><div class="kpi"><span>মোট বিক্রি (পণ্য)</span><b>'+tkU(r.rev)+'</b></div><div class="kpi"><span>কেনা খরচ</span><b>'+tkU(r.cost)+'</b><small>'+r.coverage+'% পণ্যের cost বসানো</small></div><div class="kpi"><span>আনুমানিক লাভ</span><b>'+tkU(r.profit)+'</b><small>ডেলিভারি/অন্য খরচ বাদে</small></div></div>'+(r.coverage<100?'<p class="small">সব পণ্যের কেনা দাম বসালে হিসাব পুরোপুরি ঠিক হবে। Products ট্যাবে প্রতিটি পণ্যের নিচে cost ঘর আছে।</p>':'');}
+function renderCod(){const box=$('codBox');if(!box)return;const r=codCalc(allOrders,COD_REC);const rec=new Set(COD_REC);
+box.innerHTML='<div class="rowl"><span>Steadfast থেকে পাওয়া বাকি (Delivered COD)</span><b style="color:var(--gold)">'+tkU(r.pending)+'</b></div><div class="rowl"><span>পাওয়া গেছে বলে চিহ্নিত</span><b>'+tkU(r.receivedAmt)+'</b></div>'+
+(r.list.length?r.list.slice(0,30).map(o=>'<div class="rowl"><span>'+escU(o.order_number||'')+' · '+escU(o.customer_name||'')+(o.steadfast_tracking?' · SF '+escU(o.steadfast_tracking):'')+'</span><span>'+tkU(o.total)+' <button type="button" class="secondary cod-tg" data-id="'+escU(o.id)+'" style="padding:.25rem .7rem">'+(rec.has(o.id)?'পাওয়া গেছে ✓ (ফেরত নিন)':'টাকা পেয়েছি')+'</button></span></div>').join(''):'<div class="empty-state"><span class="ic">💵</span>Delivered COD অর্ডার নেই।</div>');
+box.querySelectorAll('.cod-tg').forEach(b=>b.addEventListener('click',async()=>{const id=b.dataset.id;COD_REC=COD_REC.includes(id)?COD_REC.filter(x=>x!==id):[...COD_REC,id];try{await saveStore('cod_received',COD_REC);toast('COD হিসাব আপডেট হয়েছে।','ok');}catch(e){toast('Error: '+e.message,'err');}renderCod();}));}
+/* --- product list: quick stock, duplicate, cost --- */
+function decorateProducts(){document.querySelectorAll('#productsBody tr').forEach(tr=>{if(tr.dataset.up)return;const editBtn=tr.querySelector('[data-edit]');if(!editBtn)return;tr.dataset.up='1';const id=editBtn.dataset.edit;const p=(allProducts||[]).find(x=>x.id===id);if(!p)return;
+const stockTd=tr.querySelector('td[data-label="Stock"]');
+if(stockTd){const sizes=sizesFor(p.category);stockTd.innerHTML=sizes.map(z=>'<span class="qs"><b>'+escU(z)+'</b><input type="number" min="0" class="qs-in" data-z="'+escU(z)+'" value="'+(parseInt((p.stock||{})[z],10)||0)+'" title="স্টক বদলে Enter/বাইরে ক্লিক করুন"></span>').join('');
+stockTd.querySelectorAll('.qs-in').forEach(inp=>inp.addEventListener('change',async()=>{const stock={...(p.stock||{})};stock[inp.dataset.z]=Math.max(0,parseInt(inp.value,10)||0);const inStock=Object.values(stock).some(n=>n>0);
+const{error}=await sb.from('products').update({stock,in_stock:inStock}).eq('id',id);if(error){toast('Stock error: '+error.message,'err');return;}p.stock=stock;toast(id+' '+inp.dataset.z+' স্টক = '+stock[inp.dataset.z]+' ✓','ok');renderDash();}));}
+const priceTd=tr.querySelector('td[data-label="Price"]');
+if(priceTd){const ci=document.createElement('input');ci.type='number';ci.min='0';ci.className='cost-in';ci.placeholder='কেনা দাম';ci.title='Cost price (শুধু আপনার জন্য)';ci.value=COSTS[id]||'';
+ci.addEventListener('change',async()=>{const v=parseInt(ci.value,10)||0;if(v>0)COSTS[id]=v;else delete COSTS[id];try{await saveStore('cost_prices',COSTS);toast(id+' কেনা দাম সেভ হয়েছে।','ok');renderProfit();}catch(e){toast('Error: '+e.message,'err');}});
+priceTd.appendChild(document.createElement('br'));priceTd.appendChild(ci);}
+const act=tr.querySelector('td.c-act');
+if(act){const dup=document.createElement('button');dup.className='secondary';dup.textContent='Duplicate';dup.addEventListener('click',()=>{editProduct(id,allProducts);const newId=nextSku(id,(allProducts||[]).map(x=>x.id));$('p_editing_id').value='';$('p_id').disabled=false;$('p_id').value=newId;$('p_name').value=p.name+' (Copy)';$('formTitle').textContent='Duplicate product — নতুন code: '+newId;$('p_cancelBtn').classList.remove('hidden');const c=$('p_cost');if(c)c.value=COSTS[id]||'';window.scrollTo({top:0,behavior:'smooth'});toast('কপি তৈরি — দাম/ছবি দেখে Save করুন।');});act.appendChild(dup);}});}
+/* cost field sync on edit + save */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-edit]');if(b)setTimeout(()=>{const c=$('p_cost');if(c)c.value=COSTS[b.dataset.edit]||'';},50);});
+const pSave=$('p_saveBtn');if(pSave)pSave.addEventListener('click',()=>{const id=$('p_id').value.trim(),v=parseInt(($('p_cost')||{}).value,10)||0;setTimeout(async()=>{if(!id)return;if(v>0)COSTS[id]=v;else delete COSTS[id];try{await saveStore('cost_prices',COSTS);renderProfit();}catch(e){}},2500);});
+new MutationObserver(()=>{decorateProducts();fillManualProducts();}).observe($('productsBody'),{childList:true});
+/* --- dashboard delta + sparkline + low-stock severity --- */
+function decorateDash(){const kp=$('kpis');if(!kp||kp.dataset.up==='1'&&kp.querySelector('.delta'))return;const live=allOrders.filter(o=>o.status!=='cancelled');if(!live.length)return;
+const dayOff=n=>{const d=new Date();d.setDate(d.getDate()-n);return d;};const sameDay=(o,d)=>{const x=new Date(o.created_at);return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()&&x.getDate()===d.getDate();};
+const today=live.filter(o=>sameDay(o,dayOff(0))).length,yest=live.filter(o=>sameDay(o,dayOff(1))).length;const dp=deltaPct(today,yest);
+const first=kp.querySelector('.kpi small');if(first&&!first.querySelector('.delta'))first.innerHTML+=' <span class="delta '+(dp>=0?'up':'down')+'">'+(dp>=0?'▲':'▼')+' '+Math.abs(dp)+'% গতকালের তুলনায়</span>';
+const chart=$('chart7');if(chart&&!chart.parentNode.querySelector('.spark')){const counts=[];for(let i=13;i>=0;i--)counts.push(live.filter(o=>sameDay(o,dayOff(i))).length);const mx=Math.max(1,...counts);const pts=counts.map((c,i)=>(i/(counts.length-1)*100)+','+(26-c/mx*22)).join(' ');
+const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','spark');svg.setAttribute('viewBox','0 0 100 30');svg.setAttribute('width','100%');svg.setAttribute('height','34');svg.setAttribute('preserveAspectRatio','none');
+svg.innerHTML='<polyline points="'+pts+'" fill="none" stroke="#E2BE6A" stroke-width="2"/>';chart.parentNode.appendChild(svg);
+const cap=document.createElement('div');cap.className='small';cap.textContent='শেষ ১৪ দিনের অর্ডার trend';chart.parentNode.appendChild(cap);}
+document.querySelectorAll('#lowStock .rowl').forEach(r=>{const pill=r.querySelector('.pill');if(pill)pill.classList.add('sev0');else if(/1 পিস/.test(r.textContent)){const s=document.createElement('span');s.className='pill sev1';s.textContent='কম';r.appendChild(s);}});
+kp.dataset.up='1';}
+new MutationObserver(()=>decorateDash()).observe($('kpis'),{childList:true});
+/* empty states */
+function emptyStates(){[['topProducts','🏆','এখনো কোনো বিক্রি নেই।'],['offerList',null,null],['prv_list','⭐',null]].forEach(([id,ic])=>{const e=$(id);if(e&&ic&&/এখনো কোনো বিক্রি নেই/.test(e.textContent)&&!e.querySelector('.empty-state'))e.innerHTML='<div class="empty-state"><span class="ic">'+ic+'</span>এখনো কোনো বিক্রি নেই। প্রথম অর্ডার এলেই এখানে দেখাবে।</div>';});}
+setInterval(emptyStates,4000);
+/* --- full backup + restore --- */
+async function fetchAll(table){const all=[];for(let from=0;;from+=1000){const{data,error}=await sb.from(table).select('*').range(from,from+999);if(error)throw error;all.push(...(data||[]));if(!data||data.length<1000)break;}return all;}
+$('fullBkBtn').addEventListener('click',async()=>{const msg=$('bk2_msg');msg.textContent='ব্যাকআপ তৈরি হচ্ছে...';try{
+const[products,orders,coupons,settings]=await Promise.all([fetchAll('products'),fetchAll('orders'),fetchAll('coupons'),fetchAll('site_settings')]);
+const payload={app:'genesis-lifestyle-admin-backup',version:1,exported_at:new Date().toISOString(),products,orders,coupons,site_settings:settings};
+const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+const d=new Date();a.download='genesis-full-backup-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.json';
+document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+msg.className='msg ok';msg.textContent='ব্যাকআপ নেমেছে ✓ ('+products.length+' প্রোডাক্ট, '+orders.length+' অর্ডার)';toast('পুরো ব্যাকআপ নেমেছে ✓','ok');
+}catch(e){msg.className='msg err';msg.textContent='Error: '+e.message;}});
+$('restoreBtn').addEventListener('click',async()=>{const msg=$('bk2_msg');const f=$('restoreFile').files[0];if(!f){msg.className='msg err';msg.textContent='আগে ব্যাকআপ ফাইল বাছুন।';return;}
+let data;try{data=JSON.parse(await f.text());}catch(e){msg.className='msg err';msg.textContent='ফাইল পড়া যায়নি — সঠিক JSON ব্যাকআপ দিন।';return;}
+if(data.app!=='genesis-lifestyle-admin-backup'){msg.className='msg err';msg.textContent='এটা Genesis admin ব্যাকআপ ফাইল নয়।';return;}
+const withOrders=$('restoreOrders').checked;
+if(!confirm('Restore করবেন?\nপ্রোডাক্ট: '+(data.products||[]).length+'\nঅফার: '+(data.coupons||[]).length+'\nসেটিংস: '+(data.site_settings||[]).length+(withOrders?'\nঅর্ডার: '+(data.orders||[]).length:'')+'\nএকই ID-র ডেটা আপডেট হয়ে যাবে।'))return;
+msg.textContent='Restore হচ্ছে...';try{
+const up=async(table,rows,conflict)=>{for(let i=0;i<(rows||[]).length;i+=200){const{error}=await sb.from(table).upsert(rows.slice(i,i+200),{onConflict:conflict});if(error)throw new Error(table+': '+error.message);}};
+await up('products',data.products,'id');await up('coupons',data.coupons,'id');await up('site_settings',data.site_settings,'key');
+if(withOrders)await up('orders',data.orders,'id');
+msg.className='msg ok';msg.textContent='Restore হয়েছে ✓ পেজ রিফ্রেশ করুন।';toast('Restore সম্পন্ন ✓','ok');
+}catch(e){msg.className='msg err';msg.textContent='Error: '+e.message;}});
+/* init */
+loadUpStores();renderCustomers();renderCod();renderProfit();decorateOrders();decorateProducts();decorateDash();
+})();
 </script>
 </body>
 </html>
