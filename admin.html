@@ -560,6 +560,14 @@
   html[lang="bn"] .drawer-head .dn small,html[lang="bn"] header h1 small{letter-spacing:.02em}
   html[lang="en"] #ordersBody td.c-name::after{content:'Details \25BE'}
   html[lang="en"] #ordersBody tr.open td.c-name::after{content:'Close \25B4'}
+
+  /* ===== v13: smaller one-line order icons + brand click = Dashboard ===== */
+  #ordersBody td[data-label="Phone"] .qa{flex-direction:row;flex-wrap:nowrap;gap:.45rem;width:auto;max-width:100%}
+  #ordersBody td[data-label="Phone"] .qa a.call,#ordersBody td[data-label="Phone"] .qa a.wa,#ordersBody td.c-act a.wa-ic{width:35px;height:35px;min-width:35px;min-height:35px;flex:0 0 35px;border-radius:11px}
+  #ordersBody td[data-label="Phone"] .qa a.call svg,#ordersBody td[data-label="Phone"] .qa a.wa svg,#ordersBody td.c-act a.wa-ic svg{width:1.1rem;height:1.1rem}
+  header h1#brandHome,.drawer-head .brand-home{cursor:pointer;-webkit-tap-highlight-color:transparent}
+  header h1#brandHome:hover,.drawer-head .brand-home:hover{opacity:.88}
+  header h1#brandHome:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:8px}
 </style>
 </head>
 <body>
@@ -577,7 +585,7 @@
 <div id="app" class="hidden">
   <header>
     <button type="button" id="hamBtn" aria-label="মেনু খুলুন" aria-expanded="false" aria-controls="sideDrawer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-    <h1><img class="mono" src="images/img-02.png" alt="" width="47" height="44"><span class="bn">Genesis Lifestyle</span><small>ADMIN</small></h1>
+    <h1 id="brandHome" role="button" tabindex="0" title="Dashboard" aria-label="Genesis Lifestyle — Dashboard"><img class="mono" src="images/img-02.png" alt="" width="47" height="44"><span class="bn">Genesis Lifestyle</span><small>ADMIN</small></h1>
     <div class="lang-toggle" data-no-i18n role="group" aria-label="Language / ভাষা"><button type="button" data-lang="en">EN</button><button type="button" data-lang="bn">বাংলা</button></div><button id="logoutBtn">Logout</button>
     <div id="curTabBar">এখন আছেন: <span id="curTabName">Dashboard</span></div>
   </header>
@@ -2633,7 +2641,7 @@ loadUpStores();renderCustomers();renderCod();renderProfit();decorateOrders();dec
 <!-- v9 mobile hamburger drawer -->
 <div id="drawerBackdrop"></div>
 <aside id="sideDrawer" role="dialog" aria-modal="true" aria-label="Admin menu" aria-hidden="true">
-  <div class="drawer-head"><img src="images/img-02.png" alt=""><div class="dn"><b>Genesis Lifestyle</b><small>ADMIN PANEL</small></div><button type="button" id="drawerClose" aria-label="মেনু বন্ধ করুন">&#10005;</button></div>
+  <div class="drawer-head"><img class="brand-home" src="images/img-02.png" alt=""><div class="dn brand-home"><b>Genesis Lifestyle</b><small>ADMIN PANEL</small></div><button type="button" id="drawerClose" aria-label="মেনু বন্ধ করুন">&#10005;</button></div>
   <nav id="drawerNav" aria-label="Admin tabs"></nav>
   <div class="lang-toggle" data-no-i18n role="group" aria-label="Language / ভাষা"><button type="button" data-lang="en">EN</button><button type="button" data-lang="bn">বাংলা</button></div><div class="drawer-foot">genesislifestylebd.com</div>
 </aside>
@@ -2656,13 +2664,18 @@ var GROUPS9=[['বিক্রি',['dash','orders','analytics']],['ক্যা
 var LABELS={dash:'Dashboard',products:'Products',orders:'Orders',analytics:'ডেটা অ্যানালাইসিস',offers:'Offers',banner:'ঘোষণা বার',reviews:'রিভিউ',combo:'কম্বো অফার',settings:'সেটিংস',ai:'Customer Support'};
 var drawer=document.getElementById('sideDrawer'),back=document.getElementById('drawerBackdrop'),
 ham=document.getElementById('hamBtn'),dnav=document.getElementById('drawerNav');
-function go(tab){var t=document.querySelector('#adminTabs .tab[data-tab="'+tab+'"]');closeDrawer();if(t)t.click();window.scrollTo({top:0,behavior:'smooth'});}
+function go(tab){var t=document.querySelector('#adminTabs .tab[data-tab="'+tab+'"]');closeDrawer();if(t)t.click();
+ if(t&&!t.classList.contains('active')){document.querySelectorAll('#adminTabs .tab').forEach(function(x){x.classList.toggle('active',x===t);});document.querySelectorAll('.wrap>div[id^="tab-"]').forEach(function(d){d.classList.toggle('hidden',d.id!=='tab-'+tab);});}
+ window.scrollTo({top:0,behavior:'smooth'});sync();}
 function openDrawer(){drawer.classList.add('open');back.classList.add('open');drawer.setAttribute('aria-hidden','false');ham.setAttribute('aria-expanded','true');document.body.style.overflow='hidden';sync();}
 function closeDrawer(){drawer.classList.remove('open');back.classList.remove('open');drawer.setAttribute('aria-hidden','true');if(ham)ham.setAttribute('aria-expanded','false');document.body.style.overflow='';}
 GROUPS9.forEach(function(g){var h=document.createElement('div');h.className='drawer-group';h.textContent=g[0];dnav.appendChild(h);
  g[1].forEach(function(tab){var b=document.createElement('button');b.type='button';b.className='drawer-btn';b.dataset.mtab=tab;
  b.innerHTML=IC[tab]+'<span>'+LABELS[tab]+'</span>'+(tab==='orders'?'<i class="drawer-bdg" id="drawerBdg" style="display:none"></i>':'')+(tab==='products'?'<i class="drawer-dot" id="drawerDot" style="display:none" title="স্টক কম"></i>':'');
  b.addEventListener('click',function(){go(tab);});dnav.appendChild(b);});});
+var bh=document.getElementById('brandHome');
+if(bh){bh.addEventListener('click',function(){go('dash');});bh.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go('dash');}});}
+document.querySelectorAll('.drawer-head .brand-home').forEach(function(el){el.addEventListener('click',function(){go('dash');});});
 ham.addEventListener('click',openDrawer);
 document.getElementById('drawerClose').addEventListener('click',closeDrawer);
 back.addEventListener('click',closeDrawer);
