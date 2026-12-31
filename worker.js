@@ -53,6 +53,7 @@ export default {
       else if (u.pathname === '/api/track' || u.pathname === '/api/admin/analytics') res = await handleAnalytics(req, env, u);
       else if (u.pathname === '/api/reviews' || u.pathname === '/api/admin/reviews') res = await handleReviews(req, env, u);
       else if (u.pathname === '/sitemap.xml') res = await sitemap(req, env);
+      else if (u.pathname === '/catalog-feed.xml') res = await catalogFeed();
       else if (/^\/category\/?$/.test(u.pathname)) res = categoryIndex();
       else if (/^\/category\/[a-z-]+\/?$/.test(u.pathname)) res = await categoryPage(u.pathname.split('/')[2]);
       else {
@@ -182,6 +183,44 @@ async function sitemap(req, env) {
   const urls = [SITE + '/'].concat(Object.keys(CATS).map(k => SITE + '/category/' + k), rows.filter(r => r.active !== false && /^[A-Za-z0-9_-]+$/.test(r.id)).map(r => SITE + '/p/' + r.id));
   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     urls.map((x, i) => '<url><loc>' + x + '</loc><changefreq>weekly</changefreq><priority>' + (i===0?'1.0':x.includes('/category/')?'0.9':'0.7') + '</priority></url>').join('\n') + '\n</urlset>\n';
+  return new Response(xml, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+}
+
+/* Meta Commerce catalog feed (/catalog-feed.xml): RSS 2.0 with g: fields,
+   built live from Supabase so Commerce Manager stays in sync with the site. */
+async function catalogFeed() {
+  const rows = await sb('products?select=id,name,category,price,old_price,images,description,stock,active&limit=500');
+  const items = [];
+  for (const p of rows) {
+    if (!p || p.active === false || !/^[A-Za-z0-9_-]+$/.test(p.id || '')) continue;
+    const price = Number(p.price) || 0;
+    const imgs = (Array.isArray(p.images) ? p.images : []).map((x, i) => x ? absImg(x, p.id, i) : '').filter(Boolean);
+    if (!price || !imgs.length || !p.name) continue;
+    const stock = p.stock && typeof p.stock === 'object' ? Object.values(p.stock) : [];
+    const inStock = !stock.length || stock.some(n => Number(n) > 0);
+    const oldPrice = Number(p.old_price) || 0;
+    const desc = String(p.description || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 5000)
+      || (p.name + (p.category ? ' — ' + p.category : '') + ' | Genesis Lifestyle, Bogura');
+    items.push('<item>'
+      + '<g:id>' + esc(p.id) + '</g:id>'
+      + '<g:title>' + esc(String(p.name).slice(0, 200)) + '</g:title>'
+      + '<g:description>' + esc(desc) + '</g:description>'
+      + '<g:availability>' + (inStock ? 'in stock' : 'out of stock') + '</g:availability>'
+      + '<g:condition>new</g:condition>'
+      + '<g:price>' + (oldPrice > price ? oldPrice : price) + ' BDT</g:price>'
+      + (oldPrice > price ? '<g:sale_price>' + price + ' BDT</g:sale_price>' : '')
+      + '<g:link>' + SITE + '/p/' + esc(p.id) + '</g:link>'
+      + '<g:image_link>' + esc(imgs[0]) + '</g:image_link>'
+      + imgs.slice(1, 10).map(x => '<g:additional_image_link>' + esc(x) + '</g:additional_image_link>').join('')
+      + '<g:brand>Genesis Lifestyle</g:brand>'
+      + (p.category ? '<g:product_type>' + esc(p.category) + '</g:product_type>' : '')
+      + '</item>');
+  }
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n'
+    + '<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel>'
+    + '<title>Genesis Lifestyle</title><link>' + SITE + '</link>'
+    + '<description>Genesis Lifestyle product catalog — mens fashion, Bogura, Bangladesh</description>'
+    + items.join('\n') + '</channel></rss>\n';
   return new Response(xml, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
 }
 
