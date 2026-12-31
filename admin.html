@@ -568,6 +568,27 @@
   header h1#brandHome,.drawer-head .brand-home{cursor:pointer;-webkit-tap-highlight-color:transparent}
   header h1#brandHome:hover,.drawer-head .brand-home:hover{opacity:.88}
   header h1#brandHome:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:8px}
+
+  /* ===== v14: call/WhatsApp icons on phone number line, right side ===== */
+  #ordersBody .phone-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;width:100%;min-width:0}
+  #ordersBody .phone-num{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.015em}
+  #ordersBody td[data-label="Phone"] .qa{flex:0 0 auto;margin:0 0 0 auto}
+  @media(min-width:701px){
+    #ordersBody .phone-num{font-size:.9rem;letter-spacing:-.01em}
+    #ordersBody td[data-label="Phone"] .qa{gap:.35rem}
+    #ordersBody td[data-label="Phone"] .qa a.call,#ordersBody td[data-label="Phone"] .qa a.wa{width:32px;height:32px;min-width:32px;min-height:32px;flex-basis:32px;border-radius:10px}
+  }
+  @media(max-width:700px){
+    #ordersBody td[data-label="Phone"]{padding-left:7.1rem}
+    #ordersBody .phone-num{font-size:.9rem}
+    #ordersBody td[data-label="Phone"] .qa{gap:.4rem}
+    #ordersBody td[data-label="Phone"] .qa a.call,#ordersBody td[data-label="Phone"] .qa a.wa{width:32px;height:32px;min-width:32px;min-height:32px;flex-basis:32px;border-radius:10px}
+  }
+  @media(max-width:380px){
+    #ordersBody .phone-num{font-size:.9rem}
+    #ordersBody td[data-label="Phone"] .qa{gap:.35rem}
+    #ordersBody td[data-label="Phone"] .qa a.call,#ordersBody td[data-label="Phone"] .qa a.wa{width:32px;height:32px;min-width:32px;min-height:32px;flex-basis:32px;border-radius:10px}
+  }
 </style>
 </head>
 <body>
@@ -1419,7 +1440,7 @@ function renderOrders(){
     tr.innerHTML = `
       <td data-label="Order #" class="c-name"><span class="o-num">${esc(o.order_number||o.id.slice(0,8))}</span><span class="pill ${esc(o.status||'new')} o-status-pill">${esc((o.status||'new').charAt(0).toUpperCase()+(o.status||'new').slice(1))}</span></td>
       <td data-label="Customer">${esc(o.customer_name)}</td>
-      <td data-label="Phone"><a href="tel:${esc(o.phone)}" style="color:inherit">${esc(o.phone)}</a>${quickActions(o)}</td>
+      <td data-label="Phone"><div class="phone-row"><a class="phone-num" href="tel:${esc(o.phone)}" style="color:inherit">${esc(o.phone)}</a>${quickActions(o)}</div></td>
       <td data-label="Address" class="small"><div class="addr">${esc(o.address||'')}</div>${(o.notes&&!/^Payment: bKash/.test(o.notes))?'<div class="onote">📝 '+esc(o.notes)+'</div>':''}</td>
       <td data-label="Items" class="small">${itemsHtml}</td>
       <td data-label="Total"><div class="amt">${tk(o.total)}</div><span class="pill ${p.paid?'delivered':'processing'}">${p.paid?'bKash paid':'COD'}</span>${(()=>{const m=String(o.notes||'').match(/TrxID:\s*([A-Za-z0-9]+)/);return m?'<div class="trx">TrxID: '+esc(m[1])+'</div>':''})()}</td>
